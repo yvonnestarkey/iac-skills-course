@@ -145,7 +145,7 @@ create policy "students update own submissions"
   on public.student_submissions for update
   to authenticated
   using (auth.uid() = student_id)
-  with check (auth.uid() = student_id and status = 'submitted');
+  with check (auth.uid() = student_id);
 
 drop policy if exists "staff read submissions" on public.student_submissions;
 create policy "staff read submissions"

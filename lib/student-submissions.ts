@@ -601,20 +601,30 @@ export async function uploadAssignmentFile(
   return { ok: false, error: storageUploadError(lastError) };
 }
 
+function submissionSaveError(message: string): string {
+  if (/row-level security|not allowed|policy/i.test(message)) {
+    return "The PDF uploaded, but it could not be attached to this task yet. Tap Submit work so it is saved on your assignment.";
+  }
+  return message || "Could not save your submission.";
+}
+
 async function writeStudentSubmissionRow(
   client: NonNullable<ReturnType<typeof getSupabase>>,
-  row: Record<string, unknown>
+  row: Record<string, unknown>,
+  keepStatus = false
 ) {
   const existing = await client
     .from("student_submissions")
-    .select("id")
+    .select("id, status")
     .eq("student_id", row.student_id as string)
     .eq("lesson_id", row.lesson_id as string)
     .limit(1);
   if (existing.error) return existing;
   const id = existing.data?.[0]?.id;
   if (id) {
-    return client.from("student_submissions").update(row).eq("id", id).select("*").limit(1).maybeSingle();
+    const payload = { ...row };
+    if (keepStatus) delete payload.status;
+    return client.from("student_submissions").update(payload).eq("id", id).select("*").limit(1).maybeSingle();
   }
   return client.from("student_submissions").insert(row).select("*").limit(1).maybeSingle();
 }
@@ -626,6 +636,7 @@ export async function saveStudentSubmission(input: {
   linkUrl: string;
   files?: SubmissionFile[];
   status?: SubmissionStatus;
+  keepStatus?: boolean;
 }): Promise<{ ok: boolean; error?: string; submission?: StudentSubmission }> {
   const client = getSupabase();
   if (!client) return { ok: false, error: "Supabase is not configured." };
@@ -641,24 +652,29 @@ export async function saveStudentSubmission(input: {
   );
   const linkUrl = files[0]?.url || input.linkUrl.trim();
   const status = input.status || "submitted";
+  const keepStatus = Boolean(input.keepStatus);
   const liveRow = {
     student_id: input.studentId,
     lesson_id: input.lessonId,
     content: packSubmissionContent(body, linkUrl, files),
     status,
   };
-  let { data, error } = await writeStudentSubmissionRow(client, liveRow);
+  let { data, error } = await writeStudentSubmissionRow(client, liveRow, keepStatus);
   if (error && isMissingColumn(error.message, "content")) {
-    ({ data, error } = await writeStudentSubmissionRow(client, {
-      student_id: input.studentId,
-      lesson_id: input.lessonId,
-      body,
-      link_url: linkUrl,
-      status,
-      updated_at: new Date().toISOString(),
-    }));
+    ({ data, error } = await writeStudentSubmissionRow(
+      client,
+      {
+        student_id: input.studentId,
+        lesson_id: input.lessonId,
+        body,
+        link_url: linkUrl,
+        status,
+        updated_at: new Date().toISOString(),
+      },
+      keepStatus
+    ));
   }
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: submissionSaveError(error.message) };
   return {
     ok: true,
     submission: data

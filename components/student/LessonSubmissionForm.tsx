@@ -74,6 +74,7 @@ export default function LessonSubmissionForm({
       linkUrl: nextFiles[0]?.url || "",
       files: nextFiles,
       status: saved?.status,
+      keepStatus: true,
     });
     if (!result.ok || !result.submission) {
       setStatus(result.error || "The extra PDF uploaded, but it could not be saved on your submission.");

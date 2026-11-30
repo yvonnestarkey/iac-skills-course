@@ -115,7 +115,10 @@ test("lesson uploads map onto the submissions queue and notify the coach", () =>
   assert.match(form, /Add another PDF/);
   assert.match(form, /multiple/);
   assert.match(form, /mergeSubmissionFiles/);
+  assert.match(form, /keepStatus:\s*true/);
   assert.match(form, /lessonQueueStatus/);
+  assert.match(saver, /keepStatus/);
+  assert.match(readFileSync(resolve("supabase/student-submission-extra-files.sql"), "utf8"), /keep_graded/);
   assert.match(review, /lessonQueueStatus/);
   assert.match(saver, /preservedGradedAt/);
   assert.match(saver, /submission-resubmit-status\.sql/);

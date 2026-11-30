@@ -67,13 +67,22 @@ export function formatYesNo(value: boolean | null | undefined): string {
   return "—";
 }
 
-export function withDiagnostics(value?: Partial<BmcrValue> | null): BmcrValue {
-  const marks = withQuestionTotal({
-    ...EMPTY_BMCR_MARKS,
-    ...(value || {}),
+function writableBmcrMarks(value?: Partial<BmcrMarks> | null): BmcrMarks {
+  return withQuestionTotal({
+    basic_my_marks: asNumber(value?.basic_my_marks),
+    basic_markplan: asNumber(value?.basic_markplan),
+    average_my_marks: asNumber(value?.average_my_marks),
+    average_markplan: asNumber(value?.average_markplan),
+    higher_my_marks: asNumber(value?.higher_my_marks),
+    higher_markplan: asNumber(value?.higher_markplan),
+    question_total_my_marks: asNumber(value?.question_total_my_marks),
+    question_total_markplan: asNumber(value?.question_total_markplan),
   });
+}
+
+export function withDiagnostics(value?: Partial<BmcrValue> | null): BmcrValue {
   return {
-    ...marks,
+    ...writableBmcrMarks(value),
     feels_needs_theory: asBool(value?.feels_needs_theory),
     feelings_reliable: asBool(value?.feelings_reliable),
   };
@@ -112,7 +121,16 @@ export function sumMyMarks(marks: Pick<BmcrMarks, "basic_my_marks" | "average_my
 }
 
 export function withQuestionTotal(marks: BmcrMarks): BmcrMarks {
-  return { ...marks, question_total_my_marks: sumMyMarks(marks) };
+  return {
+    basic_my_marks: asNumber(marks.basic_my_marks),
+    basic_markplan: asNumber(marks.basic_markplan),
+    average_my_marks: asNumber(marks.average_my_marks),
+    average_markplan: asNumber(marks.average_markplan),
+    higher_my_marks: asNumber(marks.higher_my_marks),
+    higher_markplan: asNumber(marks.higher_markplan),
+    question_total_my_marks: sumMyMarks(marks),
+    question_total_markplan: asNumber(marks.question_total_markplan),
+  };
 }
 
 export function computeBasicMarkPct(marks: Pick<BmcrMarks, "basic_markplan" | "question_total_markplan">): number {
@@ -327,7 +345,17 @@ export async function fetchStudentBmcrEvaluations(studentId: string): Promise<Bm
 }
 
 function tableMissing(message: string): boolean {
-  return /assignment_bmcr_evaluations/i.test(message) && /does not exist|schema cache|could not find/i.test(message);
+  return (
+    /could not find the table/i.test(message) && /assignment_bmcr_evaluations/i.test(message)
+  ) || /relation .*assignment_bmcr_evaluations.* does not exist/i.test(message);
+}
+
+function bmcrSaveError(message: string): string {
+  if (tableMissing(message)) return "Could not save the BMCR. Your PDFs are still uploaded.";
+  if (/schema cache|could not find|generated|basic_mark_pct|bmcr_conversion_pct/i.test(message)) {
+    return "Could not save the BMCR. Your PDFs are still uploaded.";
+  }
+  return message || "Could not save the BMCR. Your PDFs are still uploaded.";
 }
 
 function columnMissing(message: string, column: string): boolean {
@@ -351,7 +379,7 @@ export async function saveBmcrEvaluation(input: {
 
   const existingRow = await fetchLessonBmcrEvaluation(input.studentId, input.assignmentId);
   const value = withDiagnostics({
-    ...input.marks,
+    ...writableBmcrMarks(input.marks),
     feels_needs_theory: input.feels_needs_theory ?? (input.marks as Partial<BmcrValue>).feels_needs_theory,
     feelings_reliable: input.feelings_reliable ?? (input.marks as Partial<BmcrValue>).feelings_reliable,
   });
@@ -359,7 +387,7 @@ export async function saveBmcrEvaluation(input: {
   const row: Record<string, unknown> = {
     student_id: input.studentId,
     assignment_id: input.assignmentId,
-    ...marks,
+    ...writableBmcrMarks(marks),
     challenges: input.challenges ?? existingRow?.challenges ?? [],
     key_takeaways: (input.key_takeaways ?? existingRow?.key_takeaways ?? "").trim(),
     feels_needs_theory,
@@ -390,9 +418,7 @@ export async function saveBmcrEvaluation(input: {
   if (error) {
     return {
       ok: false,
-      error: tableMissing(error.message)
-        ? "Could not save the BMCR. Paste supabase/assignment-bmcr.sql in the SQL editor first."
-        : error.message,
+      error: bmcrSaveError(error.message),
     };
   }
   return {
