@@ -39,6 +39,8 @@ test("dashboard cards start collapsed behind a heading", () => {
   const notes = readFileSync(resolve("components/student/StudentPersonalNotes.tsx"), "utf8");
   assert.match(collapse, /useState\(false\)/);
   assert.match(collapse, /aria-expanded=\{open\}/);
+  assert.match(collapse, /ChevronDown/);
+  assert.doesNotMatch(collapse, /\+|−/);
   assert.match(dashboard, /StudentDashCollapse/);
   assert.match(events, /StudentDashCollapse/);
   assert.match(notes, /StudentDashCollapse/);

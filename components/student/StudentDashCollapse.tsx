@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 export default function StudentDashCollapse({
   kicker,
@@ -16,6 +17,7 @@ export default function StudentDashCollapse({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((current) => !current);
   return (
     <>
       <div className={className}>
@@ -23,17 +25,21 @@ export default function StudentDashCollapse({
           type="button"
           className="student-dash-block-toggle"
           aria-expanded={open}
-          onClick={() => setOpen((current) => !current)}
+          onClick={toggle}
         >
-          <div>
-            <p className="kicker">{kicker}</p>
-            <h2>{title}</h2>
-          </div>
-          <span className="student-dash-block-chevron" aria-hidden="true">
-            {open ? "−" : "+"}
-          </span>
+          <p className="kicker">{kicker}</p>
+          <h2>{title}</h2>
         </button>
         {action}
+        <button
+          type="button"
+          className="student-dash-block-chevron"
+          aria-expanded={open}
+          aria-label={open ? "Hide section" : "Show section"}
+          onClick={toggle}
+        >
+          <ChevronDown size={22} aria-hidden="true" />
+        </button>
       </div>
       {open ? <div className="student-dash-block-body">{children}</div> : null}
     </>
