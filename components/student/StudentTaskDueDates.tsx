@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import { longDate, parseISO } from "@/lib/dates";
 import {
   fetchStudentRegisteredOn,
@@ -198,16 +199,15 @@ export default function StudentTaskDueDates() {
   return (
     <section className="student-task-dates">
       <div className="student-task-dates-art">
-        <div className="student-task-dates-top">
-          <div>
-            <p className="kicker">Tasks</p>
-            <h2>Your Task dates</h2>
-          </div>
-          <button type="button" onClick={() => setEditing((current) => !current)}>
-            {editing ? "Done" : "Edit"}
-          </button>
-        </div>
-
+        <StudentDashCollapse
+          kicker="Tasks"
+          title="Your Task dates"
+          action={
+            <button type="button" onClick={() => setEditing((current) => !current)}>
+              {editing ? "Done" : "Edit"}
+            </button>
+          }
+        >
         {renderTaskList(completed)}
 
         <div className="student-task-dates-featured">
@@ -254,6 +254,7 @@ export default function StudentTaskDueDates() {
             </li>
           ) : null
         )}
+        </StudentDashCollapse>
       </div>
     </section>
   );

@@ -91,7 +91,8 @@ test("Reading & RTFQ practice is on the dashboard and in the Tools workspace", (
   assert.doesNotMatch(dashboard, /student-hub-card-featured/);
   assert.doesNotMatch(dashboard, /Task2ReadingResults/);
   assert.doesNotMatch(dashboard, /Survey & assignment feedback/);
-  assert.match(block, /Reading &amp; RTFQ Tool/);
+  assert.match(block, /Reading & RTFQ Tool/);
+  assert.match(block, /StudentDashCollapse/);
   assert.match(block, /Unlocks after Task 2/);
   assert.match(block, /Practice another one/);
   assert.match(block, /task-complete-stamp/);

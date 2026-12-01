@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import StudentDashboardBanner from "@/components/student/StudentDashboardBanner";
 import StudentDashboardQuote from "@/components/student/StudentDashboardQuote";
 import StudentDashboardSlide from "@/components/student/StudentDashboardSlide";
@@ -84,7 +85,9 @@ export default function StudentDashboard() {
 
       {unlocked ? null : <PurchaseCta />}
 
-      <nav className="student-hub-buttons" aria-label="Student shortcuts">
+      <nav className="student-hub-panel" aria-label="Student shortcuts">
+        <StudentDashCollapse kicker="Shortcuts" title="Course tools">
+        <div className="student-hub-buttons">
         <Link href="/student/evaluator" className="student-hub-btn is-dark">
           <strong>Script Evaluator</strong>
           <p>Print a BMCR and upload your papers after Task 1.</p>
@@ -122,6 +125,8 @@ export default function StudentDashboard() {
           <strong>Your profile</strong>
           <p>Name, surname, and contacts.</p>
         </Link>
+        </div>
+        </StudentDashCollapse>
       </nav>
       <StudentPersonalNotes />
 

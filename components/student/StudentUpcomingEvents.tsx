@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import {
   fetchLiveSessions,
   formatCountdown,
@@ -87,14 +88,11 @@ export default function StudentUpcomingEvents() {
   return (
     <section className="student-upcoming-events">
       <div className="student-upcoming-events-art">
-        <div className="student-upcoming-events-top">
-          <div>
-            <p className="kicker">Live sessions</p>
-            <h2>Upcoming Events</h2>
-          </div>
-          <Link href="/student/events">See all</Link>
-        </div>
-
+        <StudentDashCollapse
+          kicker="Live sessions"
+          title="Upcoming Events"
+          action={<Link href="/student/events">See all</Link>}
+        >
         <div className="student-upcoming-featured">
           {!ready ? <p>Loading sessions…</p> : null}
           {ready && next ? (
@@ -122,6 +120,7 @@ export default function StudentUpcomingEvents() {
             ))}
           </ol>
         ) : null}
+        </StudentDashCollapse>
       </div>
     </section>
   );

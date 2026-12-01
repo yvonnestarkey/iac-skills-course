@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import ExamCountdownBadge from "@/components/student/ExamCountdownBadge";
 import StudentCourseProgress from "@/components/student/StudentCourseProgress";
 import { DEFAULT_LMS_COURSE_ID } from "@/lib/lms-catalog";
@@ -410,29 +411,35 @@ export default function StudentStudyJournal({ compact = false }: { compact?: boo
     return (
       <div className="study-journal is-compact">
         <section className="study-journal-sheet">
-          <div className="study-journal-head">
-            <div>
-              <p className="kicker">Study journal</p>
-              <h2>Today</h2>
-              <p className="muted small">{todayWeekday}</p>
+          <StudentDashCollapse
+            className="study-journal-head"
+            kicker="Study journal"
+            title={
+              <>
+                Today
+                <span className="muted small student-dash-block-sub">{todayWeekday}</span>
+              </>
+            }
+            action={
+              <div className="study-journal-tools">
+                <Link href="/student/journal" className="ghost">
+                  Go to journal
+                </Link>
+              </div>
+            }
+          >
+            <div className="study-journal-days">
+              <JournalDayCard
+                date={today}
+                weekday={todayWeekday}
+                day={todayDay}
+                isToday
+                course={activity[today]}
+                onChange={(patch) => setDay(today, patch)}
+              />
             </div>
-            <div className="study-journal-tools">
-              <Link href="/student/journal" className="ghost">
-                Go to journal
-              </Link>
-            </div>
-          </div>
-          <div className="study-journal-days">
-            <JournalDayCard
-              date={today}
-              weekday={todayWeekday}
-              day={todayDay}
-              isToday
-              course={activity[today]}
-              onChange={(patch) => setDay(today, patch)}
-            />
-          </div>
-          {status ? <p className="muted small">{status}</p> : null}
+            {status ? <p className="muted small">{status}</p> : null}
+          </StudentDashCollapse>
         </section>
       </div>
     );

@@ -6104,6 +6104,7 @@ a.student-dash-resume-btn {
 .student-task-dates-top,
 .student-reading-practice-top,
 .student-assignment-feedback-top,
+.student-dash-block-head,
 .student-upcoming-event-list,
 .student-task-date-list {
   margin: 0 8%;
@@ -6115,11 +6116,72 @@ a.student-dash-resume-btn {
 .student-upcoming-events-top,
 .student-task-dates-top,
 .student-reading-practice-top,
-.student-assignment-feedback-top {
+.student-assignment-feedback-top,
+.student-dash-block-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+}
+
+.student-dash-block-toggle {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.student-dash-block-toggle h2 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.student-dash-block-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.student-dash-block-chevron {
+  flex-shrink: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--link);
+}
+
+.student-hub-panel > .student-dash-block-head,
+.student-personal-notes > .student-dash-block-head {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background: rgba(214, 226, 228, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.student-hub-panel {
+  margin: 8px 0;
+}
+
+.study-journal-head .student-dash-block-toggle {
+  align-items: center;
+}
+
+.student-upcoming-events-art:not(:has(.student-dash-block-body)),
+.student-task-dates-art:not(:has(.student-dash-block-body)),
+.student-reading-practice-art:not(:has(.student-dash-block-body)),
+.student-assignment-feedback-art:not(:has(.student-dash-block-body)),
+.study-journal-sheet:not(:has(.student-dash-block-body)) {
+  padding-bottom: 12px;
 }
 
 .student-upcoming-events-top .kicker,
@@ -6138,7 +6200,9 @@ a.student-dash-resume-btn {
 }
 
 .student-upcoming-events-top a,
-.student-task-dates-top button {
+.student-task-dates-top button,
+.student-dash-block-head > a,
+.student-dash-block-head > button:not(.student-dash-block-toggle) {
   flex-shrink: 0;
   font-weight: 600;
   background: none;

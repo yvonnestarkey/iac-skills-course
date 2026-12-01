@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import { useMemo } from "react";
 import { useCoursePreview } from "@/lib/course-preview";
 import { hasCoachReview, surveyReviewSummary } from "@/lib/custom-surveys";
@@ -72,15 +73,15 @@ export default function StudentAssignmentFeedback() {
   return (
     <section className="student-assignment-feedback">
       <div className="student-assignment-feedback-art">
-        <div className="student-assignment-feedback-top">
-          <div>
-            <p className="kicker">Feedback</p>
-            <h2>Assignment feedback</h2>
-          </div>
-          <Link className="student-reading-practice-btn" href="/student/feedback">
-            View all
-          </Link>
-        </div>
+        <StudentDashCollapse
+          kicker="Feedback"
+          title="Assignment feedback"
+          action={
+            <Link className="student-reading-practice-btn" href="/student/feedback">
+              View all
+            </Link>
+          }
+        >
         <ul className="student-task-date-list">
           {rows.length ? (
             rows.map((row) => (
@@ -100,6 +101,7 @@ export default function StudentAssignmentFeedback() {
             </li>
           )}
         </ul>
+        </StudentDashCollapse>
       </div>
     </section>
   );

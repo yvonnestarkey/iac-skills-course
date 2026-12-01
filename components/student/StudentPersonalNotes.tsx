@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import { fetchStudentNotes, saveStudentNotes } from "@/lib/student-notes";
 import { useStudentSession } from "@/lib/student-session";
 
@@ -55,7 +56,7 @@ export default function StudentPersonalNotes() {
 
   return (
     <section className="student-personal-notes">
-      <h2>My Personal Notes</h2>
+      <StudentDashCollapse kicker="Notes" title="My Personal Notes">
       <p className="muted small">Private reminders and questions. Your coach cannot see this.</p>
       <textarea
         id="student-personal-notes"
@@ -71,6 +72,7 @@ export default function StudentPersonalNotes() {
         </button>
         {status ? <span className="muted small">{status}</span> : null}
       </div>
+      </StudentDashCollapse>
     </section>
   );
 }

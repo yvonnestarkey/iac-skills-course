@@ -32,6 +32,18 @@ test("student screens can collapse the sidebar with double arrows", () => {
   assert.match(tiles, /placeTiles/);
 });
 
+test("dashboard cards start collapsed behind a heading", () => {
+  const collapse = readFileSync(resolve("components/student/StudentDashCollapse.tsx"), "utf8");
+  const dashboard = readFileSync(resolve("components/student/StudentDashboard.tsx"), "utf8");
+  const events = readFileSync(resolve("components/student/StudentUpcomingEvents.tsx"), "utf8");
+  const notes = readFileSync(resolve("components/student/StudentPersonalNotes.tsx"), "utf8");
+  assert.match(collapse, /useState\(false\)/);
+  assert.match(collapse, /aria-expanded=\{open\}/);
+  assert.match(dashboard, /StudentDashCollapse/);
+  assert.match(events, /StudentDashCollapse/);
+  assert.match(notes, /StudentDashCollapse/);
+});
+
 test("dashboard tiles drop into the shortest column so feedback is not stuck under tasks", () => {
   const packed = placeTiles([360, 520, 780, 340, 260], 2, 300, 22);
   assert.equal(packed.positions[0].x, 0);

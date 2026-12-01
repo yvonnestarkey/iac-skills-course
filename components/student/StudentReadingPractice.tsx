@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StudentDashCollapse from "@/components/student/StudentDashCollapse";
 import { useBypassLessonLocks, useCoursePreview } from "@/lib/course-preview";
 import { isCoachAccount } from "@/lib/roles";
 import {
@@ -58,18 +59,17 @@ export default function StudentReadingPractice() {
   return (
     <section className="student-reading-practice">
       <div className="student-reading-practice-art">
-        <div className="student-reading-practice-top">
-          <div>
-            <p className="kicker">Reading</p>
-            <h2>Reading &amp; RTFQ Tool</h2>
-          </div>
-          {readingUnlocked ? (
-            <Link className="student-reading-practice-btn" href="/student/reading">
-              Practice another one
-            </Link>
-          ) : null}
-        </div>
-
+        <StudentDashCollapse
+          kicker="Reading"
+          title="Reading & RTFQ Tool"
+          action={
+            readingUnlocked ? (
+              <Link className="student-reading-practice-btn" href="/student/reading">
+                Practice another one
+              </Link>
+            ) : null
+          }
+        >
         <ul className="student-task-date-list">
           {rows.map((row) => (
             <li key={row.id} className={row.done ? "is-complete" : undefined}>
@@ -88,6 +88,7 @@ export default function StudentReadingPractice() {
             </li>
           )}
         </ul>
+        </StudentDashCollapse>
       </div>
     </section>
   );
