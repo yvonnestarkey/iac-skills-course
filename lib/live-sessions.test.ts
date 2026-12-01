@@ -10,8 +10,11 @@ import {
   formatCountdown,
   liveSessionIsRecorded,
   liveSessionIsSoon,
+  liveSessionJoinHref,
+  liveSessionJoinLabel,
   liveSessionToWrite,
   liveSessionWriteRow,
+  normalizeLiveJoinUrl,
   sanitizeLiveSessionsForAccess,
   sessionFromRow,
   upcomingLiveSessions,
@@ -36,18 +39,18 @@ test("live session write requires title and SAST date/time", () => {
   assert.equal(missingTime.ok, false);
 });
 
-test("upcoming Zoom row keeps upcoming until a recording is added", () => {
+test("upcoming Google Meet row keeps upcoming until a recording is added", () => {
   const saved = liveSessionWriteRow({
     ...emptyLiveSessionWrite(),
     title: "October live session",
     date: "2026-10-20",
     time: "18:00",
-    zoomUrl: "https://zoom.us/j/123",
+    zoomUrl: "https://meet.google.com/abc-defg-hij",
   });
   assert.equal(saved.ok, true);
   if (!saved.ok) return;
   assert.equal(saved.row.status, "upcoming");
-  assert.equal(saved.row.zoom_url, "https://zoom.us/j/123");
+  assert.equal(saved.row.zoom_url, "https://meet.google.com/abc-defg-hij");
   assert.equal(saved.row.recording_url, null);
   assert.equal(saved.row.session_at, "2026-10-20T16:00:00.000Z");
 });
@@ -154,7 +157,7 @@ test("live session subscribe feed is named IAC Skills Live Session", () => {
         description: "We chatted about shifting study approaches.",
         session_at: "2026-09-22T16:00:00.000Z",
         status: "completed",
-        zoom_url: "https://zoom.us/j/secret",
+        zoom_url: "https://meet.google.com/abc-defg-hij",
       }),
       sessionFromRow({
         id: "skip",
@@ -169,7 +172,8 @@ test("live session subscribe feed is named IAC Skills Live Session", () => {
   assert.match(ics, /SUMMARY:Intro Session: 22 September 2026/);
   assert.match(ics, /DTSTART:20260922T160000Z/);
   assert.match(ics, /DTEND:20260922T173000Z/);
-  assert.doesNotMatch(ics, /zoom\.us/);
+  assert.match(ics, /meet\.google\.com\/abc-defg-hij/);
+  assert.match(ics, /Google Meet/);
   assert.doesNotMatch(ics, /Cancelled/);
   assert.equal(calendarSessions([{ ...sessionFromRow({ id: "x", title: "x", status: "cancelled", session_at: "2026-10-01T16:00:00.000Z" }) }]).length, 0);
 
@@ -242,4 +246,22 @@ test("live session PDFs upload through a signed coach URL instead of a pasted st
   assert.match(manager, /uploadLiveSessionPdf/);
   assert.match(manager, /type="file"/);
   assert.match(manager, /Choose a PDF from your computer/);
+});
+
+test("join buttons use the Google Meet URL even if the paste includes extra words", () => {
+  assert.equal(
+    normalizeLiveJoinUrl("Join with Google Meet https://meet.google.com/abc-defg-hij extra"),
+    "https://meet.google.com/abc-defg-hij"
+  );
+  assert.equal(liveSessionJoinHref({ zoomUrl: "meet.google.com/abc-defg-hij" }), "https://meet.google.com/abc-defg-hij");
+  assert.equal(liveSessionJoinLabel(), "Join Google Meet");
+  const dashboard = readFileSync(resolve("components/student/StudentUpcomingEvents.tsx"), "utf8");
+  const page = readFileSync(resolve("components/student/StudentLiveSessionsPage.tsx"), "utf8");
+  const manager = readFileSync(resolve("components/coach/LiveSessionsManager.tsx"), "utf8");
+  assert.match(dashboard, /liveSessionJoinLabel/);
+  assert.doesNotMatch(dashboard, /Join Zoom/);
+  assert.match(page, /liveSessionJoinLabel/);
+  assert.doesNotMatch(page, /Join Zoom Meeting/);
+  assert.match(manager, /Google Meet link/);
+  assert.match(manager, /meet\.google\.com/);
 });

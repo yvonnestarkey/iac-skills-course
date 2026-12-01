@@ -1,6 +1,6 @@
 import { icsEscape, icsFold } from "./calendarSync";
 import { fetchCoachingPageConfig } from "./coaching";
-import { listLiveSessions, sessionFromRow, type LiveSession } from "./live-sessions";
+import { liveSessionJoinHref, listLiveSessions, sessionFromRow, type LiveSession } from "./live-sessions";
 import { getServiceSupabase } from "./supabase-admin";
 
 export const LIVE_SESSION_CALENDAR_NAME = "IAC Skills Live Session";
@@ -57,7 +57,14 @@ export function buildLiveSessionsIcs(sessions: LiveSession[], origin = ""): stri
     const start = new Date(session.sessionAt as string);
     if (Number.isNaN(start.getTime())) return;
     const end = new Date(start.getTime() + LIVE_SESSION_DURATION_MINUTES * 60 * 1000);
-    const description = [plainText(session.description), `Join from the course: ${portal}`].filter(Boolean).join("\n\n");
+    const join = liveSessionJoinHref(session);
+    const description = [
+      plainText(session.description),
+      join ? `Google Meet: ${join}` : "",
+      `Join from the course: ${portal}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:live-session-${session.id}@accountingstudyadvice.com`);
     lines.push(`DTSTAMP:${now}`);
@@ -65,8 +72,8 @@ export function buildLiveSessionsIcs(sessions: LiveSession[], origin = ""): stri
     lines.push(`DTEND:${icsUtc(end)}`);
     lines.push(icsFold(`SUMMARY:${icsEscape(session.title)}`));
     lines.push(icsFold(`DESCRIPTION:${icsEscape(description)}`));
-    lines.push(icsFold(`LOCATION:${icsEscape(LIVE_SESSION_CALENDAR_NAME)}`));
-    lines.push(icsFold(`URL:${icsEscape(portal)}`));
+    lines.push(icsFold(`LOCATION:${icsEscape(join || "Google Meet")}`));
+    lines.push(icsFold(`URL:${icsEscape(join || portal)}`));
     lines.push("END:VEVENT");
   });
 

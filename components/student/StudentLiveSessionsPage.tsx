@@ -6,6 +6,8 @@ import {
   fetchLiveSessions,
   formatLiveSessionAt,
   liveSessionIsRecorded,
+  liveSessionJoinHref,
+  liveSessionJoinLabel,
   sanitizeLiveSessionsForAccess,
   type LiveSession,
 } from "@/lib/live-sessions";
@@ -18,7 +20,8 @@ import LinkedText from "@/components/ui/LinkedText";
 function SessionRow({ session, fullAccess }: { session: LiveSession; fullAccess: boolean }) {
   const recorded = liveSessionIsRecorded(session);
   const when = formatLiveSessionAt(session.sessionAt);
-  const locked = !fullAccess && !session.recordingUrl && !session.zoomUrl;
+  const joinHref = liveSessionJoinHref(session);
+  const locked = !fullAccess && !session.recordingUrl && !joinHref;
 
   return (
     <article className="live-session-row">
@@ -30,7 +33,7 @@ function SessionRow({ session, fullAccess }: { session: LiveSession; fullAccess:
             <LinkedText text={session.description} />
           </p>
         ) : null}
-        {locked ? <p>Unlock the full course to join live Zoom sessions and later recordings.</p> : null}
+        {locked ? <p>Unlock the full course to join live Google Meet sessions and later recordings.</p> : null}
       </div>
       <div className="live-session-actions">
         {recorded ? (
@@ -39,9 +42,9 @@ function SessionRow({ session, fullAccess }: { session: LiveSession; fullAccess:
               Watch Recording
             </a>
           ) : null
-        ) : session.zoomUrl ? (
-          <a className="primary" href={session.zoomUrl} target="_blank" rel="noopener noreferrer">
-            Join Zoom Meeting
+        ) : joinHref ? (
+          <a className="primary" href={joinHref} target="_blank" rel="noopener noreferrer">
+            {liveSessionJoinLabel()}
           </a>
         ) : null}
         {session.summaryPdfUrl ? (
@@ -92,8 +95,8 @@ export default function StudentLiveSessionsPage() {
         <h1>Live Coaching & Group Sessions</h1>
         <p className="lead">
           {fullAccess
-            ? "Access upcoming Zoom links, past meeting recordings, summaries, and scribbles from the session."
-            : "Free preview includes the first live session recording. Unlock the full course for Zoom links and later sessions."}
+            ? "Access upcoming Google Meet links, past meeting recordings, summaries, and scribbles from the session."
+            : "Free preview includes the first live session recording. Unlock the full course for Google Meet links and later sessions."}
         </p>
         {fullAccess ? (
           <div className="live-sessions-ics">

@@ -145,7 +145,7 @@ export function planStatus(data: CourseData, student: Student, planOverride?: St
   };
 }
 
-// Cohort Zoom calls are fixed dates, so they show and export regardless of
+// Cohort Google Meet calls are fixed dates, so they show and export regardless of
 // where a student's own plan has got to.
 export function upcomingLiveSessions(data: CourseData): Array<LiveSession & { when: Date }> {
   const now = today();

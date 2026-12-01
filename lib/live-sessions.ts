@@ -39,6 +39,28 @@ function asText(value: unknown): string | null {
   return null;
 }
 
+export function normalizeLiveJoinUrl(raw: string | null | undefined): string | null {
+  const text = String(raw || "").trim();
+  if (!text) return null;
+  const found = text.match(/https?:\/\/[^\s<>"']+/i)?.[0] || text;
+  const withScheme = /^https?:\/\//i.test(found) ? found : `https://${found.replace(/^\/+/, "")}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function liveSessionJoinHref(session: Pick<LiveSession, "zoomUrl">): string | null {
+  return normalizeLiveJoinUrl(session.zoomUrl);
+}
+
+export function liveSessionJoinLabel(): string {
+  return "Join Google Meet";
+}
+
 function asTimestamp(value: unknown): string | null {
   if (typeof value === "string") return asText(value);
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
@@ -122,7 +144,7 @@ export function liveSessionWriteRow(input: LiveSessionWrite): { ok: true; row: R
       description: input.description.trim(),
       session_at: sessionAt,
       status,
-      zoom_url: asText(input.zoomUrl),
+      zoom_url: normalizeLiveJoinUrl(input.zoomUrl),
       recording_url: recordingUrl,
       summary_pdf_url: asText(input.summaryPdfUrl),
       notes_pdf_url: asText(input.notesPdfUrl),

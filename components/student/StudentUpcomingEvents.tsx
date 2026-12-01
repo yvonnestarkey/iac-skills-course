@@ -6,6 +6,8 @@ import {
   fetchLiveSessions,
   formatCountdown,
   formatLiveSessionAt,
+  liveSessionJoinHref,
+  liveSessionJoinLabel,
   sanitizeLiveSessionsForAccess,
   upcomingLiveSessions,
   type LiveSession,
@@ -13,7 +15,8 @@ import {
 import { useStudentSession } from "@/lib/student-session";
 
 function eventAction(session: LiveSession | null | undefined): { href: string; label: string; external: boolean } {
-  if (session?.zoomUrl) return { href: session.zoomUrl, label: "Join Zoom", external: true };
+  const href = session ? liveSessionJoinHref(session) : null;
+  if (href) return { href, label: liveSessionJoinLabel(), external: true };
   return { href: "/student/events", label: "View event", external: false };
 }
 

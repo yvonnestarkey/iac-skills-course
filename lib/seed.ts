@@ -17,7 +17,7 @@ export const SEED: CourseData = {
       date: shiftISO(3),
       time: "19:00",
       minutes: 60,
-      zoom: "https://zoom.us/j/98765432101?pwd=iacskills",
+      zoom: "https://meet.google.com/aaa-bbbb-ccc",
     },
     {
       id: "live2",
@@ -25,7 +25,7 @@ export const SEED: CourseData = {
       date: shiftISO(10),
       time: "19:00",
       minutes: 90,
-      zoom: "https://zoom.us/j/98765432102?pwd=iacskills",
+      zoom: "https://meet.google.com/ddd-eeee-fff",
     },
     {
       id: "live3",
@@ -33,7 +33,7 @@ export const SEED: CourseData = {
       date: shiftISO(17),
       time: "19:00",
       minutes: 60,
-      zoom: "https://zoom.us/j/98765432103?pwd=iacskills",
+      zoom: "https://meet.google.com/ggg-hhhh-iii",
     },
   ],
   chapters: [

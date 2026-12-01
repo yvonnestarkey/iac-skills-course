@@ -110,7 +110,7 @@ export const COACH_DASHBOARD_GROUPS: CoachDashGroup[] = [
       {
         id: "builder",
         title: "Course creator",
-        description: "Add lessons, live Zoom sessions, and import CSV content",
+        description: "Add lessons, live Google Meet sessions, and import CSV content",
         href: "/coach/builder",
       },
       {

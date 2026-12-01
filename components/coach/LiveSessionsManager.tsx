@@ -119,7 +119,7 @@ export default function LiveSessionsManager() {
       kind: "ok",
       text: form.id
         ? "Live session updated. Students see it under Live sessions."
-        : "Live session added. Students can join from Live sessions when the Zoom link is set.",
+        : "Live session added. Students can join from Live sessions when the Google Meet link is set.",
     });
   };
 
@@ -156,7 +156,7 @@ export default function LiveSessionsManager() {
   return (
     <CoachToolPanel
       title="Live sessions"
-      description="Add an upcoming Zoom link with the date and time (SAST). After the session, edit it to add the recording, summary notes, and scribbles — the same fields as 22 September."
+      description="Add an upcoming Google Meet link with the date and time (SAST). After the session, edit it to add the recording, summary notes, and scribbles — the same fields as 22 September."
       open={open}
       onToggle={() => setOpen((current) => !current)}
     >
@@ -222,17 +222,17 @@ export default function LiveSessionsManager() {
           </div>
           <div className="plan-field">
             <label htmlFor="ls-zoom">
-              <strong>Zoom link</strong>
+              <strong>Google Meet link</strong>
             </label>
             <input
               id="ls-zoom"
-              type="url"
+              type="text"
               className="select-line"
-              placeholder="https://zoom.us/j/…"
+              placeholder="https://meet.google.com/…"
               value={form.zoomUrl}
               onChange={(event) => set({ zoomUrl: event.target.value })}
             />
-            <p className="muted small">Students see Join Zoom Meeting until a recording is added.</p>
+            <p className="muted small">Students see Join Google Meet until a recording is added.</p>
           </div>
           <div className="plan-field">
             <label htmlFor="ls-recording">
@@ -242,11 +242,11 @@ export default function LiveSessionsManager() {
               id="ls-recording"
               type="url"
               className="select-line"
-              placeholder="https://vimeo.com/… or Zoom recording"
+              placeholder="https://vimeo.com/… or recording link"
               value={form.recordingUrl}
               onChange={(event) => set({ recordingUrl: event.target.value, status: event.target.value.trim() ? "completed" : form.status })}
             />
-            <p className="muted small">Paste this after the session. It replaces the Zoom button with Watch Recording.</p>
+            <p className="muted small">Paste this after the session. It replaces the Google Meet button with Watch Recording.</p>
           </div>
           <PdfField
             id="ls-summary"
@@ -282,7 +282,7 @@ export default function LiveSessionsManager() {
           <h3>On the student page</h3>
           {!ready ? <p className="muted small">Loading live sessions…</p> : null}
           {ready && !sessions.length ? (
-            <p className="muted small">No live sessions yet. Add the next Zoom date here.</p>
+            <p className="muted small">No live sessions yet. Add the next Google Meet date here.</p>
           ) : null}
           <ul className="live-session-admin-list">
             {sessions.map((session) => (
@@ -291,7 +291,7 @@ export default function LiveSessionsManager() {
                   <strong>{session.title}</strong>
                   <p className="muted small">
                     {formatLiveSessionAt(session.sessionAt) || "Date TBC"}
-                    {liveSessionIsRecorded(session) ? " · recording" : session.zoomUrl ? " · Zoom" : ""}
+                    {liveSessionIsRecorded(session) ? " · recording" : session.zoomUrl ? " · Google Meet" : ""}
                     {session.summaryPdfUrl ? " · summary" : ""}
                     {session.notesPdfUrl ? " · scribbles" : ""}
                   </p>

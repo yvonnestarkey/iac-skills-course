@@ -108,7 +108,7 @@ export default function ScheduleView({
                 <div className="plan-row live" key={`live-${i}`}>
                   <div className="plan-slot">
                     <strong>{longDate(entry.date)}</strong>
-                    <span className="muted small">{entry.live.time} · live on Zoom</span>
+                    <span className="muted small">{entry.live.time} · live on Google Meet</span>
                   </div>
                   <ul className="plan-items">
                     <li>
@@ -118,7 +118,7 @@ export default function ScheduleView({
                         <span className="muted small">
                           {entry.live.minutes} min ·{" "}
                           <a href={entry.live.zoom} target="_blank" rel="noopener">
-                            Join Zoom
+                            Join Google Meet
                           </a>
                         </span>
                       </span>
@@ -171,7 +171,7 @@ export default function ScheduleView({
         </section>
       ))}
       <p className="muted small plan-note">
-        Ask the Coach is not scheduled — it stays open whenever you get stuck. Live Zoom sessions are shown in
+        Ask the Coach is not scheduled — it stays open whenever you get stuck. Live Google Meet sessions are shown in
         place. Lesson lengths come from the course catalogue.
       </p>
     </>

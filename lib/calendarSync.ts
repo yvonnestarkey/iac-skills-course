@@ -163,7 +163,7 @@ export function buildStudySessionEvents(
       start: icsStamp(live.when, hours, minutes),
       end: icsStamp(live.when, Math.floor(endMinutes / 60), endMinutes % 60),
       summary: `${data.className} live: ${live.title}`,
-      description: [`Live session with ${data.company}.`, `Zoom: ${live.zoom}`, `Course portal: ${courseResumeLink(origin)}`].join(
+      description: [`Live session with ${data.company}.`, `Google Meet: ${live.zoom}`, `Course portal: ${courseResumeLink(origin)}`].join(
         "\n"
       ),
       location: live.zoom,
