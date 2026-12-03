@@ -10,8 +10,10 @@ import {
   coachTaskLagDetail,
   coachTaskLagStudents,
   hasStartedTaskContent,
+  numberedTaskFromTitle,
   numberedTaskSpecsFromOutline,
   nextUnsubmittedTask,
+  resolveWorkTaskId,
   taskRowHasWork,
 } from "./coach-task-lag";
 
@@ -71,6 +73,7 @@ test("numbered tasks 1-6 skip Extra chapters and keep content separate from the 
   );
   const task1 = specs.find((item) => item.id === "task-1");
   assert.equal(task1?.assignmentLessonId, "t1-assign");
+  assert.deepEqual(task1?.assignmentLessonIds, ["t1-assign"]);
   assert.deepEqual(task1?.contentLessonIds, ["t1-l1", "t1-l2"]);
   assert.equal(specs.find((item) => item.id === "task-2")?.assignmentLessonId, "t2-assign");
   assert.equal(specs.find((item) => item.id === "task-6")?.assignmentLessonId, "t6-assign");
@@ -162,10 +165,48 @@ test("students who have not submitted a task in a week split into content vs idl
   assert.match(coachTaskLagDetail(lists.idle.find((item) => item.id === "never")!), /Has not started Task 1/);
   assert.equal(
     nextUnsubmittedTask(tasks, {
-      "t1-assign": { studentId: "x", lessonId: "t1-assign", body: "x" },
+      "task-1": { studentId: "x", lessonId: "t1-assign", body: "x" },
     })?.id,
     "task-2"
   );
+});
+
+test("a live lesson id still counts when the title is Task N Question & Submission", () => {
+  assert.equal(numberedTaskFromTitle("L8 - Task 1 - Question & Submission"), "task-1");
+  assert.equal(numberedTaskFromTitle("Task 3 Extra practice"), null);
+  const tasks = numberedTaskSpecsFromOutline(chapters());
+  assert.equal(
+    resolveWorkTaskId(
+      {
+        studentId: "s1",
+        lessonId: "live-uuid-t2",
+        lessonTitle: "L15 - Task 2 - Question & Submission",
+        content: "https://files.example/t2.pdf",
+      },
+      tasks
+    ),
+    "task-2"
+  );
+  const now = new Date("2026-11-12T10:00:00.000Z");
+  const lists = coachTaskLagStudents(
+    [student({ id: "uuid-student", name: "Amina" })],
+    tasks,
+    [
+      {
+        studentId: "uuid-student",
+        lessonId: "live-uuid-t1",
+        lessonTitle: "L8 - Task 1 - Question & Submission",
+        chapterTitle: "Task 1 - How to evaluate whether you need revision",
+        content: "https://files.example/t1.pdf",
+        submittedAt: "2026-11-01T08:00:00.000Z",
+      },
+    ],
+    {},
+    now
+  );
+  assert.equal(lists.idle.length, 1);
+  assert.equal(lists.idle[0].lastTaskLabel, "Task 1");
+  assert.equal(lists.idle[0].nextTaskLabel, "Task 2");
 });
 
 test("the coach dashboard shows the no-task block and both subsets", () => {
