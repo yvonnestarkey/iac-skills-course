@@ -3135,6 +3135,34 @@ button.diagnosis-pill {
   margin: 0 0 6px;
 }
 
+.feedback-log-entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.feedback-log-entry-head .muted.small {
+  margin: 0;
+}
+
+.feedback-log-actions,
+.feedback-log-edit .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-log-edit {
+  display: grid;
+  gap: 8px;
+}
+
+.feedback-log-edit textarea {
+  width: 100%;
+  min-height: 7rem;
+}
+
 .feedback-log-body {
   margin: 0;
   white-space: pre-wrap;

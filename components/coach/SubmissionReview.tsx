@@ -12,6 +12,7 @@ import {
   inferredQueueStatus,
   isBmcrBlock,
   isInfoBlock,
+  replaceSurveyReviewFeedback,
   saveSurveyReview,
   surveyPdfUploads,
   surveyResponseStatusClass,
@@ -30,6 +31,7 @@ import {
   fetchLessonSubmissionReview,
   isLessonQueueId,
   lessonQueueStatus,
+  replaceLessonReviewFeedback,
   saveLessonSubmissionReview,
   submissionFiles,
   type LessonSubmissionReview,
@@ -164,6 +166,42 @@ export default function SubmissionReview({ id, kind }: { id: string; kind?: "les
     setOutcomeOpen(false);
     setGradeOpen(false);
     setNotice(result.error || "Review saved. The student has been notified.");
+  };
+
+  const replaceLog = async (next: string) => {
+    setBusy(true);
+    setNotice("");
+    if (lesson) {
+      const result = await replaceLessonReviewFeedback(lesson.id || id, next);
+      setBusy(false);
+      if (!result.ok) {
+        setNotice(result.error || "Could not update that comment.");
+        return;
+      }
+      if (result.review) setLesson(result.review);
+      setNotice("Comment updated. The student sees this on the assignment; they are not emailed again.");
+      return;
+    }
+    if (!response) {
+      setBusy(false);
+      return;
+    }
+    const result = await replaceSurveyReviewFeedback(response.id, next);
+    setBusy(false);
+    if (!result.ok) {
+      setNotice(result.error || "Could not update that comment.");
+      return;
+    }
+    if (result.response) {
+      setResponse({
+        ...response,
+        ...result.response,
+        studentName: response.studentName,
+        studentEmail: response.studentEmail,
+        gradedByName: result.response.gradedByName || response.gradedByName,
+      });
+    }
+    setNotice("Comment updated. The student sees this on the assignment; they are not emailed again.");
   };
 
   const pickFile = async (file: File | null) => {
@@ -307,12 +345,17 @@ export default function SubmissionReview({ id, kind }: { id: string; kind?: "les
           <p className="muted small">
             {survey?.requiresGrade
               ? "This form requires a numeric score as well as a status."
-              : "Previous comments stay in the log. Start from a canned response, edit it on the page, and send. Follow-up notes are added without rewriting what you already sent."}
+              : "Edit or remove a comment below, or add a follow-up. New notes are saved as a separate log entry."}
           </p>
           {parseFeedbackLog(lesson?.feedback || response?.feedback).length ? (
             <div className="logged-feedback">
               <p className="student-notes-label">Comments</p>
-              <FeedbackLog raw={lesson?.feedback || response?.feedback} />
+              <FeedbackLog
+                raw={lesson?.feedback || response?.feedback}
+                editable
+                busy={busy}
+                onChangeLog={replaceLog}
+              />
             </div>
           ) : null}
           <CannedResponsePicker

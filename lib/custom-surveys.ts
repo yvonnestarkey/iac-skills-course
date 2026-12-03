@@ -1120,6 +1120,33 @@ export async function saveSurveyReview(input: {
   return { ok: true, response: saved };
 }
 
+export async function replaceSurveyReviewFeedback(
+  id: string,
+  feedback: string
+): Promise<{ ok: boolean; error?: string; response?: CustomSurveyResponse }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, error: "Supabase is not configured." };
+  const { data: session } = await client.auth.getUser();
+  if (!session.user) return { ok: false, error: "Sign in required." };
+  const now = new Date().toISOString();
+  const payload: Record<string, unknown> = {
+    feedback: String(feedback || "").trim(),
+    updated_at: now,
+  };
+  let { data, error } = await client.from("custom_survey_responses").update(payload).eq("id", id).select("*").maybeSingle();
+  if (error && (error.message || "").includes("updated_at")) {
+    delete payload.updated_at;
+    ({ data, error } = await client.from("custom_survey_responses").update(payload).eq("id", id).select("*").maybeSingle());
+  }
+  if (error) return { ok: false, error: describe(error) };
+  const saved = data ? responseFromRow(data as Record<string, unknown>) : undefined;
+  if (!saved) {
+    const loaded = await fetchSurveySubmission(id);
+    return { ok: loaded.ok, error: loaded.error, response: loaded.response || undefined };
+  }
+  return { ok: true, response: saved };
+}
+
 const COACH_FEEDBACK_STORAGE_SQL = `insert into storage.buckets (id, name, public)
 values ('course-pdfs', 'course-pdfs', true)
 on conflict (id) do nothing;

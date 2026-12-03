@@ -481,6 +481,29 @@ export async function saveLessonSubmissionReview(input: {
   };
 }
 
+export async function replaceLessonReviewFeedback(
+  id: string,
+  feedback: string
+): Promise<{ ok: boolean; error?: string; review?: LessonSubmissionReview }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, error: "Supabase is not configured." };
+  const { data: session } = await client.auth.getUser();
+  if (!session.user) return { ok: false, error: "Sign in required." };
+  const rawId = lessonIdFromQueue(id);
+  const now = new Date().toISOString();
+  const payload: Record<string, unknown> = {
+    feedback: String(feedback || "").trim(),
+    updated_at: now,
+  };
+  let { data, error } = await client.from("student_submissions").update(payload).eq("id", rawId).select("*").maybeSingle();
+  if (error && (error.message || "").includes("updated_at")) {
+    delete payload.updated_at;
+    ({ data, error } = await client.from("student_submissions").update(payload).eq("id", rawId).select("*").maybeSingle());
+  }
+  if (error || !data) return { ok: false, error: error?.message || STUDENT_SUBMISSION_REVIEW_SQL };
+  return fetchLessonSubmissionReview(String((data as { id?: string }).id || rawId));
+}
+
 export async function fetchSubmissionsAwaitingFeedback(): Promise<{
   ok: boolean;
   rows: { studentId: string; lessonId: string }[];

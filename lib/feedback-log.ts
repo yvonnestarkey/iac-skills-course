@@ -30,6 +30,18 @@ export function parseFeedbackLog(raw: string | null | undefined): FeedbackLogEnt
   return entries;
 }
 
+export function serializeFeedbackLog(entries: FeedbackLogEntry[]): string {
+  return entries
+    .map((entry) => {
+      const body = String(entry.text || "").trim();
+      if (!body) return "";
+      const stamp = String(entry.at || "").trim();
+      return stamp ? `--- ${stamp} ---\n${body}` : body;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export function appendFeedbackEntry(existing: string | null | undefined, entry: { at: string; text: string }): string {
   const body = String(entry.text || "").trim();
   if (!body) return String(existing || "").trim();
@@ -37,6 +49,19 @@ export function appendFeedbackEntry(existing: string | null | undefined, entry: 
   const block = `--- ${stamp} ---\n${body}`;
   const previous = String(existing || "").trim();
   return previous ? `${previous}\n\n${block}` : block;
+}
+
+export function replaceFeedbackEntry(raw: string | null | undefined, index: number, text: string): string {
+  const entries = parseFeedbackLog(raw);
+  if (index < 0 || index >= entries.length) return String(raw || "").trim();
+  const body = String(text || "").trim();
+  if (!body) return serializeFeedbackLog(entries.filter((_, i) => i !== index));
+  entries[index] = { ...entries[index], text: body };
+  return serializeFeedbackLog(entries);
+}
+
+export function removeFeedbackEntry(raw: string | null | undefined, index: number): string {
+  return serializeFeedbackLog(parseFeedbackLog(raw).filter((_, i) => i !== index));
 }
 
 export function nextFeedbackLog(

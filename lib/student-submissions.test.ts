@@ -104,7 +104,9 @@ test("lesson uploads map onto the submissions queue and notify the coach", () =>
   assert.match(review, /submissionFiles\(lesson\)/);
   assert.match(review, /Comments/);
   assert.match(review, /setFeedback\(""\)/);
+  assert.match(review, /replaceLessonReviewFeedback/);
   assert.match(saver, /nextFeedbackLog/);
+  assert.match(saver, /replaceLessonReviewFeedback/);
   const profile = readFileSync(resolve("components/coach/StudentProfile.tsx"), "utf8");
   assert.match(profile, /Hide feedback/);
   assert.match(profile, /Submitted ·/);
