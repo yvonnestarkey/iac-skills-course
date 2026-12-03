@@ -209,6 +209,7 @@ test("coach tools sit in three columns and keep the previous destinations", () =
   assert.match(dash, /Awaiting reports/);
   assert.match(dash, /Disengaged/);
   assert.match(dash, /Quiet/);
+  assert.match(dash, /No task this week/);
   assert.doesNotMatch(dash, /Assignments to mark/);
   assert.match(dash, /Send a group message/);
   assert.match(dash, /CoachReminders/);

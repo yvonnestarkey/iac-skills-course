@@ -1592,7 +1592,8 @@ input[type="tel"]:focus {
 .coach-dash-stat.is-mark.has-work b,
 .coach-dash-stat.is-reports.has-work b,
 .coach-dash-stat.is-disengaged.has-work b,
-.coach-dash-stat.is-quiet.has-work b {
+.coach-dash-stat.is-quiet.has-work b,
+.coach-dash-stat.is-task-lag.has-work b {
   color: var(--link);
 }
 
@@ -1606,6 +1607,10 @@ input[type="tel"]:focus {
 
 .coach-dash-stat.is-quiet {
   background: linear-gradient(180deg, #eef3f1 0%, #fff 72%);
+}
+
+.coach-dash-stat.is-task-lag {
+  background: linear-gradient(180deg, #f6efe6 0%, #fff 72%);
 }
 
 .coach-dash-queue {
@@ -1647,6 +1652,24 @@ input[type="tel"]:focus {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #f7faf9;
+}
+
+.coach-dash-watch-subsets {
+  display: grid;
+  gap: 18px;
+}
+
+.coach-dash-watch-subset-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.coach-dash-watch-subset-head h3 {
+  margin: 0;
+  font-size: 16px;
 }
 
 .coach-dash-reminders,

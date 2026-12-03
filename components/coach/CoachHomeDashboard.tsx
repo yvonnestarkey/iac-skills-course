@@ -38,6 +38,12 @@ import {
   type CoachWatchKind,
   type CoachWatchStudent,
 } from "@/lib/coach-dashboard";
+import {
+  coachTaskLagDetail,
+  fetchCoachTaskLagStudents,
+  type CoachTaskLagLists,
+  type CoachTaskLagStudent,
+} from "@/lib/coach-task-lag";
 import { lastActiveLabel } from "@/lib/course";
 import { fetchAllSurveySubmissions } from "@/lib/custom-surveys";
 import { labelForGroup } from "@/lib/comms";
@@ -69,6 +75,46 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   referrals: Users,
 };
 
+function TaskLagSubset({
+  title,
+  students,
+  onMessage,
+}: {
+  title: string;
+  students: CoachTaskLagStudent[];
+  onMessage: (ids: string[], label: string) => void;
+}) {
+  return (
+    <div className="coach-dash-watch-subset">
+      <div className="coach-dash-watch-subset-head">
+        <h3>
+          {title} <span className="muted">{students.length}</span>
+        </h3>
+        {students.length ? (
+          <button type="button" className="link-btn" onClick={() => onMessage(students.map((student) => student.id), title)}>
+            Message this group
+          </button>
+        ) : null}
+      </div>
+      {students.length ? (
+        <ul className="coach-dash-watch-list">
+          {students.map((student) => (
+            <li key={student.id}>
+              <StudentProfileLink studentId={student.id}>{student.name}</StudentProfileLink>
+              <span className="muted small">{coachTaskLagDetail(student)}</span>
+              <button type="button" className="link-btn" onClick={() => onMessage([student.id], student.name)}>
+                Message
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">Nobody in this list right now.</p>
+      )}
+    </div>
+  );
+}
+
 export default function CoachHomeDashboard() {
   const { data, setCoach, setNotifyDraft } = useStore();
   const router = useRouter();
@@ -79,7 +125,8 @@ export default function CoachHomeDashboard() {
   const [reports, setReports] = useState(0);
   const [disengaged, setDisengaged] = useState<CoachWatchStudent[]>([]);
   const [quiet, setQuiet] = useState<CoachWatchStudent[]>([]);
-  const [watch, setWatch] = useState<CoachWatchKind | null>(null);
+  const [taskLag, setTaskLag] = useState<CoachTaskLagLists>({ content: [], idle: [] });
+  const [watch, setWatch] = useState<CoachWatchKind | "task-lag" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +138,7 @@ export default function CoachHomeDashboard() {
     ]).then(async ([roster, lessons, surveys, awaitingReports]) => {
       if (cancelled) return;
       const live = roster.ok ? roster.students : [];
-      const heard = await fetchLastHeardByStudent(live);
+      const [heard, lag] = await Promise.all([fetchLastHeardByStudent(live), fetchCoachTaskLagStudents(live)]);
       if (cancelled) return;
       setStudents(live);
       setCounts(coachStudentCounts(live));
@@ -99,6 +146,7 @@ export default function CoachHomeDashboard() {
       setReports(awaitingReports);
       setDisengaged(coachWatchStudents(live, "disengaged", heard));
       setQuiet(coachWatchStudents(live, "quiet", heard));
+      setTaskLag(lag);
       setReady(true);
     });
     return () => {
@@ -107,8 +155,10 @@ export default function CoachHomeDashboard() {
   }, []);
 
   const greeting = useMemo(() => coachDashboardGreeting(), []);
+  const taskLagAll = [...taskLag.content, ...taskLag.idle];
   const watchList = watch === "quiet" ? quiet : watch === "disengaged" ? disengaged : [];
-  const watchLabel = watch === "quiet" ? "Quiet students" : "Disengaged students";
+  const watchLabel =
+    watch === "quiet" ? "Quiet students" : watch === "task-lag" ? "No task this week" : "Disengaged students";
 
   const go = (item: CoachDashTool) => {
     if (item.tab) setCoach({ tab: item.tab });
@@ -193,6 +243,15 @@ export default function CoachHomeDashboard() {
           <b>{ready ? quiet.length : "—"}</b>
           <span className="muted small">Paid students logged in, not heard from you</span>
         </button>
+        <button
+          type="button"
+          className={`coach-dash-stat is-task-lag${taskLagAll.length ? " has-work" : ""}`}
+          onClick={() => setWatch((current) => (current === "task-lag" ? null : "task-lag"))}
+        >
+          <span className="kicker">No task this week</span>
+          <b>{ready ? taskLagAll.length : "—"}</b>
+          <span className="muted small">Paid students, no Task 1–6 submission in 7 days</span>
+        </button>
       </div>
 
       {watch ? (
@@ -206,8 +265,13 @@ export default function CoachHomeDashboard() {
               <button
                 type="button"
                 className="primary"
-                disabled={!watchList.length}
-                onClick={() => messageStudents(watchList.map((student) => student.id), watchLabel)}
+                disabled={watch === "task-lag" ? !taskLagAll.length : !watchList.length}
+                onClick={() =>
+                  messageStudents(
+                    watch === "task-lag" ? taskLagAll.map((student) => student.id) : watchList.map((student) => student.id),
+                    watchLabel
+                  )
+                }
               >
                 Send a group message
               </button>
@@ -218,6 +282,23 @@ export default function CoachHomeDashboard() {
           </div>
           {!ready ? (
             <p className="empty">Checking the roster…</p>
+          ) : watch === "task-lag" ? (
+            <div className="coach-dash-watch-subsets">
+              <p className="muted small">
+                After Task 6 is submitted they leave this list. Split by whether they have started the next task’s
+                lessons.
+              </p>
+              <TaskLagSubset
+                title="Did the content, not submitted"
+                students={taskLag.content}
+                onMessage={messageStudents}
+              />
+              <TaskLagSubset
+                title="Nothing since last task"
+                students={taskLag.idle}
+                onMessage={messageStudents}
+              />
+            </div>
           ) : watchList.length ? (
             <ul className="coach-dash-watch-list">
               {watchList.map((student) => (
