@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { formatSastDateTime } from "@/lib/dates";
 import StudentProfileLink from "@/components/coach/StudentProfileLink";
-import { LIVE, gradeBand, getExercise, type AnswerPoint, type DrillAttempt } from "@/lib/reading-drills";
+import { LIVE, READING_CHECK, gradeBand, getExercise, type AnswerPoint, type DrillAttempt, type ReadingCheckResult } from "@/lib/reading-drills";
 
 type LiveAttemptRow = {
   id: string;
@@ -13,9 +13,14 @@ type LiveAttemptRow = {
   pot_pct: number;
   marked_by: string;
   created_at: string;
-  attempt: DrillAttempt & { points?: AnswerPoint[] };
+  attempt: DrillAttempt & { points?: AnswerPoint[] } & Partial<Pick<ReadingCheckResult, "absorb" | "absorb_n" | "profile">> & { kind?: string };
   student: { id: string; name: string } | null;
 };
+
+/** The open reading check (/live/reading-check) saves into the same table, under the reading check's id. */
+const isCheck = (r: LiveAttemptRow) => r.exercise_id === READING_CHECK.id;
+const titleOf = (id: string) => (id === READING_CHECK.id ? `Reading check (${READING_CHECK.title})` : getExercise(id)?.title || id);
+const LIVE_IDS = [...LIVE.exercises, READING_CHECK.id];
 
 
 /** Coach view of the open live-session link: who did it, how it went, and which course account the email matches. */
@@ -47,10 +52,13 @@ export default function LiveAttemptsPanel() {
 
   const csv = () => {
     const head = ["date", "exercise", "email", "matched student", "result range", "potential range", "marked by", "reading wpm", "recall", "rows earned", "answer"];
-    const lines = shown.map((r) => [
+    const lines = shown.map((r) => (isCheck(r) ? [
+      r.created_at, r.exercise_id, r.email, r.student?.name || "", r.attempt.profile, "", "reading check",
+      r.attempt.wpm, `${r.attempt.absorb}/${r.attempt.absorb_n}`, "", "",
+    ] : [
       r.created_at, r.exercise_id, r.email, r.student?.name || "", gradeBand(r.pct).label, gradeBand(r.pot_pct).label, r.marked_by,
       r.attempt.wpm, `${r.attempt.recall}/${r.attempt.recall_n}`, (r.attempt.rows_earned || []).join(" "), r.attempt.answer,
-    ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+    ]).map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
     const url = URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
@@ -63,7 +71,7 @@ export default function LiveAttemptsPanel() {
     <div className="stack">
       <p className="muted small">
         Share links:{" "}
-        {LIVE.exercises.map((id, i) => (
+        {LIVE_IDS.map((id, i) => (
           <span key={id}>
             {i ? " · " : ""}
             <code>https://iac.accountingstudyadvice.com/live/{id}</code>
@@ -73,8 +81,8 @@ export default function LiveAttemptsPanel() {
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <select value={exercise} onChange={(e) => setExercise(e.target.value)}>
           <option value="">All live exercises</option>
-          {LIVE.exercises.map((id) => (
-            <option key={id} value={id}>{getExercise(id)?.title || id}</option>
+          {LIVE_IDS.map((id) => (
+            <option key={id} value={id}>{titleOf(id)}</option>
           ))}
         </select>
         <input type="search" placeholder="Search email or name" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -90,8 +98,8 @@ export default function LiveAttemptsPanel() {
           </thead>
           <tbody>
             {shown.map((r) => {
-              const ex = getExercise(r.exercise_id);
               const a = r.attempt;
+              const check = isCheck(r);
               return (
                 <Fragment key={r.id}>
                   <tr>
@@ -100,15 +108,24 @@ export default function LiveAttemptsPanel() {
                     <td>
                       {r.student ? <StudentProfileLink studentId={r.student.id}>{r.student.name}</StudentProfileLink> : <span className="muted">No match</span>}
                     </td>
-                    <td>{ex?.title || r.exercise_id}</td>
+                    <td>{titleOf(r.exercise_id)}</td>
                     <td>
-                      {gradeBand(r.pct).label}
-                      {r.pot_pct > r.pct ? <div className="muted small">could have been {gradeBand(r.pot_pct).label}</div> : null}
+                      {check ? (
+                        <>
+                          {a.wpm} words a minute · absorption {a.absorb}/{a.absorb_n}
+                          <div className="muted small">{a.profile}</div>
+                        </>
+                      ) : (
+                        <>
+                          {gradeBand(r.pct).label}
+                          {r.pot_pct > r.pct ? <div className="muted small">could have been {gradeBand(r.pot_pct).label}</div> : null}
+                        </>
+                      )}
                     </td>
-                    <td>{r.marked_by === "model" ? "AI" : "Self"}</td>
-                    <td><button type="button" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Answer"}</button></td>
+                    <td>{check ? "Not marked" : r.marked_by === "model" ? "AI" : "Self"}</td>
+                    <td>{check ? null : <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Answer"}</button>}</td>
                   </tr>
-                  {open === r.id ? (
+                  {open === r.id && !check ? (
                     <tr>
                       <td colSpan={7}>
                         <p className="small">

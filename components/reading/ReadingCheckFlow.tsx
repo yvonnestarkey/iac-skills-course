@@ -15,6 +15,7 @@ import {
   wordsPerMinute,
   checkForId,
   READING_ONCE_COPY,
+  cleanLiveEmail,
   type DrillNote,
   type ReadingCheckResult,
 } from "@/lib/reading-drills";
@@ -25,8 +26,26 @@ import { useStudentSession } from "@/lib/student-session";
 type Stage = "intro" | "read" | "recall" | "result";
 const STEP_OF: Record<Stage, number> = { intro: 0, read: 0, recall: 1, result: 2 };
 
-/** The reading check: a longer case, no required. Pace with notes against absorption of the big picture. */
-export default function ReadingCheckFlow({ embedded = false, onComplete }: { embedded?: boolean; onComplete?: () => void } = {}) {
+/** A random id kept in this browser (shared with the live drills), so the live link's save limit is per person, not per shared wifi. */
+function liveBrowserId(): string {
+  try {
+    const key = "rd-live-browser";
+    const found = window.localStorage.getItem(key);
+    if (found) return found;
+    const id = crypto.randomUUID();
+    window.localStorage.setItem(key, id);
+    return id;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The reading check: a longer case, no required. Pace with notes against absorption of the big picture.
+ * `live` = the open link /live/reading-check: no sign-in, no once-only rule; the visitor gives an email and the
+ * result is saved for the coach (Tools > Live-session attempts).
+ */
+export default function ReadingCheckFlow({ embedded = false, live = false, onComplete }: { embedded?: boolean; live?: boolean; onComplete?: () => void } = {}) {
   const { user } = useStudentSession();
   const rc = READING_CHECK;
   const [session, setSession] = useState(0);
@@ -37,10 +56,21 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
   const [picks, setPicks] = useState<(number | null)[]>(rc.recall.map(() => null));
   const [result, setResult] = useState<ReadingCheckResult | null>(null);
   const [saveMsg, setSaveMsg] = useState("");
-  const [ready, setReady] = useState(!user);
+  const [ready, setReady] = useState(!user || live);
+  const [liveEmail, setLiveEmail] = useState("");
   const top = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (!live) return;
+    let saved = "";
+    try {
+      saved = window.localStorage.getItem("rd-live-email") || "";
+    } catch {}
+    setLiveEmail((cur) => cur || saved || user?.email || "");
+  }, [live, user?.email]);
+
+  useEffect(() => {
+    if (live) return;
     if (!user?.id) {
       setReady(true);
       return;
@@ -54,7 +84,7 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
       }
       setReady(true);
     });
-  }, [user?.id, rc.id]);
+  }, [user?.id, rc.id, live]);
   useEffect(() => {
     if (!embedded) window.scrollTo({ top: 0 });
     else if (stage !== "intro") top.current?.scrollIntoView({ block: "start" });
@@ -80,6 +110,21 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
     setResult(r);
     setStage("result");
     onComplete?.();
+    if (live) {
+      setSaveMsg("Saving…");
+      try {
+        const res = await fetch("/api/reading/live-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: liveEmail, browserId: liveBrowserId(), result: r }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setSaveMsg(res.ok ? `Saved under ${cleanLiveEmail(liveEmail)}.` : `Not saved: ${data.error || "please tell your coach."}`);
+      } catch {
+        setSaveMsg("Not saved: the connection dropped.");
+      }
+      return;
+    }
     if (!user?.id) return setSaveMsg("Sign in to keep your results.");
     const res = await saveReadingCheck(user.id, r);
     setSaveMsg(res.ok ? "Saved to your record." : `Not saved: ${res.error}`);
@@ -91,14 +136,16 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
 
   return (
     <article ref={top} className={embedded ? "rd-page rd-embedded" : "lesson-body wide rd-page"}>
-      {embedded ? null : (
+      {embedded ? null : live ? (
+        <p className="muted small">Live session · Reading check · {rc.title}</p>
+      ) : (
         <p className="muted small">
           <Link href="/student/reading">Reading & RTFQ Tool</Link> · Reading check · {rc.title}
         </p>
       )}
       <div className="rd-tool-top">
         <StepStrip names={["Read", "Recall", "Result"]} step={STEP_OF[stage]} t0={stage === "result" ? null : t0} />
-        <CoachReadingReset
+        {live ? null : <CoachReadingReset
           kind="check"
           taskKey={rc.id}
           onReset={() => {
@@ -111,7 +158,7 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
             setReadSec(0);
             setSession((n) => n + 1);
           }}
-        />
+        />}
       </div>
 
       {stage === "intro" ? (
@@ -126,9 +173,40 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
             Exam pace, reading and making notes: <b>{fmt(lo)} to {fmt(hi)}</b> for this case. An exam case is about {EXAM.words.toLocaleString("en-ZA")} words,
             which at this pace is {EXAM.readMin} to {EXAM.readMax} minutes.
           </p>
-          <p className="muted small">{READING_ONCE_COPY}</p>
+          {live ? (
+            <div className="rd-sheet rd-stack rd-live-email">
+              <label className="rd-eyebrow" htmlFor="rd-live-email">Your email address</label>
+              <input
+                id="rd-live-email"
+                type="email"
+                autoComplete="email"
+                value={liveEmail}
+                onChange={(e) => setLiveEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+              <span className="muted small">
+                Use the email you use for the course, if you have one. Your result is saved under it so your coach can see it and add it to your record.
+              </span>
+            </div>
+          ) : (
+            <p className="muted small">{READING_ONCE_COPY}</p>
+          )}
           <div>
-            <button className="primary" onClick={() => { setT0(Date.now()); setStage("read"); }}>Start reading</button>
+            <button
+              className="primary"
+              disabled={live && !cleanLiveEmail(liveEmail)}
+              onClick={() => {
+                if (live) {
+                  try {
+                    window.localStorage.setItem("rd-live-email", cleanLiveEmail(liveEmail));
+                  } catch {}
+                }
+                setT0(Date.now());
+                setStage("read");
+              }}
+            >
+              Start reading
+            </button>
           </div>
         </div>
       ) : null}
@@ -171,12 +249,12 @@ export default function ReadingCheckFlow({ embedded = false, onComplete }: { emb
         </div>
       ) : null}
 
-      {stage === "result" && result ? <CheckResult r={result} saveMsg={saveMsg} lo={lo} hi={hi} embedded={embedded} /> : null}
+      {stage === "result" && result ? <CheckResult r={result} saveMsg={saveMsg} lo={lo} hi={hi} embedded={embedded} live={live} /> : null}
     </article>
   );
 }
 
-function CheckResult({ r, saveMsg, lo, hi, embedded }: { r: ReadingCheckResult; saveMsg: string; lo: number; hi: number; embedded: boolean }) {
+function CheckResult({ r, saveMsg, lo, hi, embedded, live }: { r: ReadingCheckResult; saveMsg: string; lo: number; hi: number; embedded: boolean; live: boolean }) {
   const prof = readingProfile(r.wpm, r.absorb / r.absorb_n);
   const marker = Math.min(r.wpm, 300) / 3;
   return (
@@ -218,7 +296,7 @@ function CheckResult({ r, saveMsg, lo, hi, embedded }: { r: ReadingCheckResult; 
           ))}
         </section>
       ) : null}
-      {embedded ? (
+      {live ? null : embedded ? (
         <p className="muted small">This lesson is now marked complete. Your result is saved to your record.</p>
       ) : (
         <div className="rd-row">
