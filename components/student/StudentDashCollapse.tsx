@@ -23,7 +23,7 @@ export default function StudentDashCollapse({
       <div className={className}>
         <button
           type="button"
-          className="student-dash-block-toggle"
+          className="student-dash-block-toggle view-as-allow"
           aria-expanded={open}
           onClick={toggle}
         >
@@ -33,7 +33,7 @@ export default function StudentDashCollapse({
         {action}
         <button
           type="button"
-          className="student-dash-block-chevron"
+          className="student-dash-block-chevron view-as-allow"
           aria-expanded={open}
           aria-label={open ? "Hide section" : "Show section"}
           onClick={toggle}

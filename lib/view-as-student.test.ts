@@ -54,6 +54,10 @@ test("coach profile and student shell expose view-as preview", () => {
   assert.match(profile, /startViewAsStudent/);
   assert.match(shell, /ViewAsBanner/);
   assert.match(shell, /view-as-readonly/);
+  const styles = readFileSync(resolve("app/globals.css"), "utf8");
+  const collapse = readFileSync(resolve("components/student/StudentDashCollapse.tsx"), "utf8");
+  assert.match(styles, /view-as-allow/);
+  assert.match(collapse, /view-as-allow/);
   assert.match(session, /viewAsStudent/);
   assert.match(session, /readOnly: Boolean\(viewAsStudent\)/);
   assert.match(session, /authUser/);

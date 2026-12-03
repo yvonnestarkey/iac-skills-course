@@ -203,7 +203,7 @@ export default function StudentTaskDueDates() {
           kicker="Tasks"
           title="Your Task dates"
           action={
-            <button type="button" onClick={() => setEditing((current) => !current)}>
+            <button type="button" className="view-as-allow" onClick={() => setEditing((current) => !current)}>
               {editing ? "Done" : "Edit"}
             </button>
           }

@@ -317,7 +317,8 @@ h1 {
   pointer-events: none;
 }
 
-.view-as-readonly a {
+.view-as-readonly a,
+.view-as-readonly .view-as-allow {
   pointer-events: auto;
 }
 
