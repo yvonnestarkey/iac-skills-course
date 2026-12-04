@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildAttempt, getExercise, normaliseMarking, rtfqRead, type Marking } from "./reading-drills";
+import { buildAttempt, getExercise, normaliseMarking, rtfqRead, type DrillAttempt, type Marking } from "./reading-drills";
 import {
   accuracyLabel,
   checkNotes,
@@ -74,8 +74,31 @@ test("the coach reading panel opens the notes and required comparison", () => {
   const save = readFileSync(resolve("lib/reading-drills-store.ts"), "utf8");
   const check = readFileSync(resolve("components/reading/ReadingCheckFlow.tsx"), "utf8");
   assert.match(panel, /Notes & review/);
-  assert.match(review, /Against the required/);
+  assert.match(review, /From plan to answer/);
+  assert.match(review, /Their case, with their notes/);
   assert.match(review, /Notes they made/);
   assert.match(save, /notes_detail/);
   assert.match(check, /notes_detail/);
+});
+
+test("follow-through: planned clues are split into used and not used", () => {
+  const ex = getExercise("mopane")!;
+  const attempt = {
+    exercise_id: "mopane", wpm: 120, read_sec: 120, answer_sec: 240, total_sec: 400, recall: 4, recall_n: 4,
+    rtfq_read: { shape: 1, dir: 1, lens: 1 }, rtfq_delivered: { shape: "yes", dir: "yes", lens: "yes" },
+    buried_treasure: { dTot: 0, dSpot: 0, iTot: 0, iSpot: 0, dRows: 0, dEarn: 0, iRows: 0, iEarn: 0 },
+    rows_earned: ["r1", "r2"],
+    notes: [
+      { sentence: "m3", word: 0, wordText: "licence", text: "only licence", phase: "read", crossed: false },
+      { sentence: "m9", word: 0, wordText: "fuel", text: "fuel in $", phase: "read", crossed: false },
+    ],
+    answer: "", fix: "", signals: [], grade: { pct: 0, potPct: 0 }, marked_by: "self",
+  } as unknown as DrillAttempt;
+  const r = reviewAttempt(ex, attempt);
+  const byId = Object.fromEntries(r.rows.map((row) => [row.id, row]));
+  assert.equal(byId.r1.follow, "planned-used");
+  assert.equal(byId.r7.follow, "planned-not-used");
+  assert.equal(byId.r2.follow, "unplanned-used");
+  assert.equal(byId.r3.follow, "missed");
+  assert.equal(byId.r1.rowNotes[0].text, "only licence");
 });

@@ -11282,3 +11282,15 @@ a.planner-video-btn:visited:hover {
   gap: 10px;
   margin-top: 16px;
 }
+
+/* Coach review of a reading drill attempt: the student's notes on the case, and plan-to-answer follow-through. */
+.coach-note-chip { display: inline-block; margin: 1px 4px 1px 0; padding: 0 6px; border-radius: 4px; font-size: 12px; line-height: 1.6; background: #e6ecf8; color: #1d4fa3; border: 1px solid #c7d4ee; }
+.coach-note-chip.post { background: #fde8e8; color: #b42318; border-color: #f5c2c0; }
+.coach-note-chip.crossed { text-decoration: line-through; opacity: 0.6; }
+.coach-annotated-case { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--card); font-size: 14px; line-height: 1.7; }
+.coach-annotated-case h4 { margin: 8px 0 2px; font-size: 13px; }
+.coach-annotated-case p { margin: 0 0 6px; }
+.coach-sent.direct { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #e0b400; text-underline-offset: 3px; }
+.coach-sent.indirect { text-decoration: underline dotted; text-decoration-thickness: 2px; text-decoration-color: #5b7fc7; text-underline-offset: 3px; }
+.coach-sent.trap { color: var(--muted); text-decoration: line-through; text-decoration-color: #bbb; }
+.live-review-cell { background: var(--bg); }
