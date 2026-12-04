@@ -11294,3 +11294,17 @@ a.planner-video-btn:visited:hover {
 .coach-sent.indirect { text-decoration: underline dotted; text-decoration-thickness: 2px; text-decoration-color: #5b7fc7; text-underline-offset: 3px; }
 .coach-sent.trap { color: var(--muted); text-decoration: line-through; text-decoration-color: #bbb; }
 .live-review-cell { background: var(--bg); }
+
+/* Live drill: instructions list, and the results page as a downloadable PDF (browser print to PDF). */
+.rd-live-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.rd-live-steps ul { margin: 4px 0 0; padding-left: 18px; }
+.rd-print-only { display: none; }
+@media print {
+  .rd-live { padding: 0; min-height: 0; }
+  .rd-live .rd-tool-top,
+  .rd-live .rd-no-print,
+  .rd-live button { display: none !important; }
+  .rd-live .rd-print-only { display: block; }
+  .rd-live details > *:not(summary) { display: block; }
+  .rd-live .rd-sheet, .rd-live table, .rd-live tr { break-inside: avoid; }
+}

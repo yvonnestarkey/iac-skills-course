@@ -81,6 +81,8 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
   const [history, setHistory] = useState<DrillAttempt[]>([]);
   const [ready, setReady] = useState(!user || liveSession);
   const [liveEmail, setLiveEmail] = useState("");
+  const [liveUsedMsg, setLiveUsedMsg] = useState("");
+  const [liveChecking, setLiveChecking] = useState(false);
   useEffect(() => {
     if (!liveSession) return;
     let saved = "";
@@ -125,6 +127,8 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
 
   const words = caseWords(ex);
   const [lo, hi] = paceWindow(words);
+  /** Time to set aside on the live link: a slow read, about 6 minutes for recall, RTFQ and notes, the answer, and 5 to read the results. */
+  const liveMinutes = Math.ceil((hi / 60 + 6 + ex.answer_minutes + 5) / 5) * 5;
   const phase = stage === "read" ? "read" : "post";
   const addNote = (n: Omit<DrillNote, "id" | "crossed" | "phase">) =>
     setNotes((cur) => [...cur, { ...n, id: (cur.at(-1)?.id || 0) + 1, crossed: false, phase }]);
@@ -239,14 +243,39 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
       {stage === "intro" ? (
         <div className="rd-stack">
           {embedded ? <h2>{ex.title} · {ex.area}</h2> : <h1>{ex.title}</h1>}
-          <p>
+          {liveSession ? (
+            <>
+              <p className="rd-note">
+                You need about <b>{liveMinutes} minutes</b> to complete this task. Once you start it, you need to complete it: you cannot come back
+                to it later, so make sure you set this time aside.
+              </p>
+              <h2>How the task works</h2>
+              <ul className="rd-live-steps">
+                <li>
+                  The case study and the required will appear. The clock runs while you read.
+                  <ul>
+                    <li>You can make notes on the case study by clicking on any word and adding a note. (There is NO highlight function.)</li>
+                  </ul>
+                </li>
+                <li>After you&apos;ve read it, you&apos;ll answer a few multiple-choice questions about the information you&apos;ve read. The case is hidden while you answer them.</li>
+                <li>Then you&apos;ll break down the required using the tools I&apos;ve given you (shape, direction and lens).</li>
+                <li>You&apos;ll get back to the case study, and you can make more notes, now that you&apos;ve broken down the required.</li>
+                <li>Once you&apos;re done, you need to answer the question. You have {ex.answer_minutes} minutes.</li>
+                <li>
+                  After submitting, you&apos;ll get a results page. This will not be emailed to you, so please read it and take the details you need,
+                  or use the <b>Download my results (PDF)</b> button on that page. (I will get these results from your attempt as well.)
+                </li>
+              </ul>
+            </>
+          ) : null}
+          {liveSession ? null : <p>
             Read the case and the required once, at exam pace, and index it as you go: click any word to write a short note in the margin,
             the way you would on a printed case. When you finish, the case is hidden and you answer {ex.recall.length} questions on what
             the case is about. Then it opens again, with your notes, for the rest of the exercise.
-          </p>
-          <p className="rd-note">
+          </p>}
+          {liveSession ? null : <p className="rd-note">
             Exam pace for this case, reading and making notes: <b>{fmt(lo)} to {fmt(hi)}</b> (100 to 150 words a minute). The clock runs while you read.
-          </p>
+          </p>}
           {liveSession ? (
             <div className="rd-sheet rd-stack rd-live-email">
               <label className="rd-eyebrow" htmlFor="rd-live-email">Your email address</label>
@@ -259,8 +288,9 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
                 placeholder="you@example.com"
               />
               <span className="muted small">
-                Use the email you use for the course, if you have one. Your attempt is saved under it so your coach can see it and add it to your record.
+                Use the email address that you&apos;ve used to register for the Skills course. Each email address can do this task once.
               </span>
+              {liveUsedMsg ? <span className="rd-miss small">{liveUsedMsg}</span> : null}
               {liveClosesLabel ? <span className="small"><b>This exercise closes at {liveClosesLabel}.</b></span> : null}
             </div>
           ) : (
@@ -269,9 +299,24 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
           <div>
             <button
               className="primary"
-              disabled={liveSession && !cleanLiveEmail(liveEmail)}
-              onClick={() => {
+              disabled={liveSession && (!cleanLiveEmail(liveEmail) || liveChecking)}
+              onClick={async () => {
                 if (liveSession) {
+                  setLiveUsedMsg("");
+                  setLiveChecking(true);
+                  const used = await fetch("/api/reading/live-used", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: liveEmail, exerciseId: ex.id }),
+                  })
+                    .then((r) => r.json())
+                    .then((d) => Boolean(d.used))
+                    .catch(() => false);
+                  setLiveChecking(false);
+                  if (used) {
+                    setLiveUsedMsg("This email address has already done this task, so it can't be started again. If you think this is a mistake, contact your coach.");
+                    return;
+                  }
                   try {
                     window.localStorage.setItem("rd-live-email", cleanLiveEmail(liveEmail));
                   } catch {}
@@ -393,7 +438,7 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
       {stage === "self" ? <SelfMark ex={ex} answer={answer} reason={selfReason} onDone={(m) => finish(m, "self")} /> : null}
 
       {stage === "feedback" && attempt && marking ? (
-        <Feedback ex={ex} a={attempt} marking={marking} notes={notes} pick={pick} saveMsg={saveMsg} history={history} pool={pool} embedded={embedded} live={liveSession} />
+        <Feedback ex={ex} a={attempt} marking={marking} notes={notes} pick={pick} saveMsg={saveMsg} history={history} pool={pool} embedded={embedded} live={liveSession} liveEmail={cleanLiveEmail(liveEmail)} />
       ) : null}
     </article>
   );
@@ -459,7 +504,7 @@ function SelfMark({ ex, answer, reason, onDone }: { ex: DrillExercise; answer: s
   );
 }
 
-function Feedback({ ex, a, marking, notes, pick, saveMsg, history, pool, embedded, live = false }: {
+function Feedback({ ex, a, marking, notes, pick, saveMsg, history, pool, embedded, live = false, liveEmail = "" }: {
   ex: DrillExercise;
   a: DrillAttempt;
   marking: Marking;
@@ -470,6 +515,7 @@ function Feedback({ ex, a, marking, notes, pick, saveMsg, history, pool, embedde
   pool: DrillExercise[];
   embedded: boolean;
   live?: boolean;
+  liveEmail?: string;
 }) {
   const words = caseWords(ex);
   const [lo, hi] = paceWindow(words);
@@ -490,7 +536,18 @@ function Feedback({ ex, a, marking, notes, pick, saveMsg, history, pool, embedde
     { k: "lens" as const, name: "Lens", asked: ex.rtfq.lens.options[ex.rtfq.lens.correct], why: ex.rtfq.lens.why },
   ];
   return (
-    <div className="rd-stack">
+    <div className="rd-stack rd-results">
+      {live ? (
+        <div className="rd-row rd-no-print">
+          <button type="button" className="primary" onClick={() => window.print()}>Download my results (PDF)</button>
+          <span className="muted small">In the window that opens, choose &quot;Save as PDF&quot; as the printer.</span>
+        </div>
+      ) : null}
+      {live ? (
+        <p className="rd-print-only small">
+          {ex.title} · {liveEmail} · {new Date().toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" })}
+        </p>
+      ) : null}
       <div>
         <h1>{a.signals.length ? "Here is where the marks went" : "Clean on both skills"}</h1>
         <p className="muted small">

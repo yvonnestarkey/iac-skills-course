@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getRequestUser } from "@/lib/auth-server";
+import { getRequestUser, isStaffUser } from "@/lib/auth-server";
 import { getServiceSupabase } from "@/lib/supabase-admin";
 import { LIVE_CLOSE_GRACE_MIN, cleanLiveEmail, getLiveExercise, isLiveClosed, type DrillAttempt } from "@/lib/reading-drills";
 import { liveHash, requestAddress } from "@/lib/reading-live";
@@ -33,6 +33,14 @@ export async function POST(req: Request) {
   if ((recent.count || 0) >= PER_BROWSER_DAILY) return NextResponse.json({ error: "Too many attempts saved from this browser today." }, { status: 429 });
 
   const user = await getRequestUser().catch(() => null);
+  if (!isStaffUser(user)) {
+    const done = await db
+      .from("reading_live_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("exercise_id", ex.id)
+      .eq("email", email);
+    if ((done.count || 0) > 0) return NextResponse.json({ error: "this email address has already done this task." }, { status: 409 });
+  }
   const callId = /^[0-9a-f-]{36}$/i.test(String(body.liveCallId || "")) ? String(body.liveCallId) : null;
   const { error } = await db.from("reading_live_attempts").insert({
     exercise_id: ex.id,
