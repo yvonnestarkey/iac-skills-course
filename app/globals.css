@@ -6761,24 +6761,60 @@ a.student-reading-practice-btn:hover {
   border-top: 1px solid var(--line);
 }
 
-.coach-journal-week h3,
-.coach-journal-day h3 {
+.coach-journal-week h3 {
   margin: 0 0 8px;
   color: var(--dark);
 }
 
 .coach-journal-days {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 12px;
   margin-top: 12px;
+  align-items: start;
 }
 
 .coach-journal-day {
-  padding: 10px 12px;
+  min-width: 0;
+  padding: 12px 14px;
   border: 1px solid var(--sand-line);
   border-radius: 12px;
   background: #fffdf8;
+}
+
+.coach-journal-day h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--dark);
+}
+
+.coach-journal-field {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #eef1f0;
+}
+
+.coach-journal-day h3 + .coach-journal-field {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.coach-journal-field p {
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.45;
+}
+
+.coach-journal-note {
+  white-space: pre-wrap;
+  font-weight: 500;
 }
 
 .study-journal-sheet {

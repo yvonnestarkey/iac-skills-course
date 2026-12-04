@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   fetchCoachJournalNeedAudit,
   journalNeedAuditLabel,
   type JournalNeedEvent,
 } from "@/lib/journal-needs";
+import { MONTHS, parseISO } from "@/lib/dates";
 import {
   fetchCoachStudyJournal,
   JOURNAL_NEEDS,
@@ -21,49 +22,60 @@ import {
   type StudyJournalWeek,
 } from "@/lib/study-journal";
 
+function journalDayDateLabel(date: string): string {
+  const day = parseISO(date);
+  return `${day.getDate()} ${MONTHS[day.getMonth()]}`;
+}
+
+function DayField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="coach-journal-field">
+      <p className="kicker">{label}</p>
+      {children}
+    </div>
+  );
+}
+
 function DaySummary({ date, weekday, week }: { date: string; weekday: string; week: StudyJournalWeek }) {
   const day = week.days[date];
   if (!journalDayFilled(day)) return null;
   const mood = journalMood(day.mood);
   const studied = journalChoiceLabel(JOURNAL_STUDIED, day.studied);
   const plan = journalChoiceLabel(JOURNAL_PLAN, day.stuckToPlan);
+  const studyLine = [studied, day.studiedWhat].filter(Boolean).join(" · ");
+  const questions =
+    day.questionsDone != null && day.questionsDone > 0
+      ? `${day.questionsDone} question${day.questionsDone === 1 ? "" : "s"}`
+      : "";
   return (
     <article className="coach-journal-day">
       <h3>
-        {weekday} · {date}
+        <span>{weekday}</span>
+        <span className="muted small">{journalDayDateLabel(date)}</span>
       </h3>
-      <dl className="fact-list">
-        {studied || day.studiedWhat || day.questionsDone ? (
-          <div>
-            <dt>Did they study?</dt>
-            <dd>
-              {[studied, day.studiedWhat, day.questionsDone ? `${day.questionsDone} question${day.questionsDone === 1 ? "" : "s"}` : ""]
-                .filter(Boolean)
-                .join(" · ")}
-            </dd>
-          </div>
-        ) : null}
-        {plan ? (
-          <div>
-            <dt>Stuck to plan</dt>
-            <dd>{plan}</dd>
-          </div>
-        ) : null}
-        {mood ? (
-          <div>
-            <dt>How did today go?</dt>
-            <dd>
-              {mood.emoji} {mood.label}
-            </dd>
-          </div>
-        ) : null}
-        {day.note ? (
-          <div>
-            <dt>Note</dt>
-            <dd>{day.note}</dd>
-          </div>
-        ) : null}
-      </dl>
+      {studyLine || questions ? (
+        <DayField label="Did they study?">
+          {studyLine ? <p>{studyLine}</p> : null}
+          {questions ? <p className="muted small">{questions}</p> : null}
+        </DayField>
+      ) : null}
+      {plan ? (
+        <DayField label="Stuck to plan">
+          <p>{plan}</p>
+        </DayField>
+      ) : null}
+      {mood ? (
+        <DayField label="How did today go?">
+          <p>
+            {mood.emoji} {mood.label}
+          </p>
+        </DayField>
+      ) : null}
+      {day.note ? (
+        <DayField label="Note">
+          <p className="coach-journal-note">{day.note}</p>
+        </DayField>
+      ) : null}
     </article>
   );
 }

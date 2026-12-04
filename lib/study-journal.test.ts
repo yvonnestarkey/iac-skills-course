@@ -139,6 +139,9 @@ test("the study journal is visible to Yvonne until the student opts out", () => 
   assert.match(sql, /s\.private = true/);
   assert.match(profile, /CoachStudyJournalPanel/);
   assert.match(panel, /kept their study journal private/);
+  assert.match(panel, /coach-journal-field/);
+  assert.match(panel, /coach-journal-note/);
+  assert.doesNotMatch(panel, /weekday\} · \{date\}/);
 });
 
 test("daily answers are floating dropdowns, goals come first, and analytics are automatic", () => {
@@ -254,4 +257,7 @@ test("day cards fit inside their block and drop columns on smaller screens", () 
   assert.match(styles, /\.journal-field-label[\s\S]*overflow-wrap:\s*anywhere/);
   assert.match(styles, /\.study-journal-day[\s\S]*padding:\s*0 12px 12px/);
   assert.doesNotMatch(styles, /\.study-journal-days \{[^}]*repeat\(4,/);
+  assert.match(styles, /\.coach-journal-days \{[^}]*minmax\(min\(100%, 280px\)/);
+  assert.match(styles, /\.coach-journal-note \{[^}]*white-space:\s*pre-wrap/);
+  assert.doesNotMatch(styles, /\.coach-journal-days \{[^}]*minmax\(180px/);
 });
