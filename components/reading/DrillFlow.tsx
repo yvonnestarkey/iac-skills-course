@@ -127,8 +127,11 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
 
   const words = caseWords(ex);
   const [lo, hi] = paceWindow(words);
-  /** Time to set aside on the live link: a slow read, about 6 minutes for recall, RTFQ and notes, the answer, and 5 to read the results. */
-  const liveMinutes = Math.ceil((hi / 60 + 6 + ex.answer_minutes + 5) / 5) * 5;
+  /**
+   * Time to set aside on the live link: at least 30 minutes (Yvonne's choice: better to overestimate). Longer exercises get
+   * a slow read, about 8 minutes for recall, RTFQ and notes, the answer, and 10 to read the results, rounded up to 5.
+   */
+  const liveMinutes = Math.max(30, Math.ceil((hi / 60 + 8 + ex.answer_minutes + 10) / 5) * 5);
   const phase = stage === "read" ? "read" : "post";
   const addNote = (n: Omit<DrillNote, "id" | "crossed" | "phase">) =>
     setNotes((cur) => [...cur, { ...n, id: (cur.at(-1)?.id || 0) + 1, crossed: false, phase }]);
