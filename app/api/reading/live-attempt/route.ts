@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getRequestUser } from "@/lib/auth-server";
 import { getServiceSupabase } from "@/lib/supabase-admin";
-import { cleanLiveEmail, getLiveExercise, type DrillAttempt } from "@/lib/reading-drills";
+import { LIVE_CLOSE_GRACE_MIN, cleanLiveEmail, getLiveExercise, isLiveClosed, type DrillAttempt } from "@/lib/reading-drills";
 import { liveHash, requestAddress } from "@/lib/reading-live";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const ex = getLiveExercise(String(attempt?.exercise_id || ""));
   if (!email) return NextResponse.json({ error: "Please give a valid email address." }, { status: 400 });
   if (!ex || !attempt || typeof attempt !== "object") return NextResponse.json({ error: "Unknown exercise." }, { status: 400 });
+  if (isLiveClosed(ex.id, Date.now(), LIVE_CLOSE_GRACE_MIN)) return NextResponse.json({ error: "This exercise has closed." }, { status: 403 });
   if (JSON.stringify(attempt).length > 60000) return NextResponse.json({ error: "The attempt is too large to save." }, { status: 400 });
 
   const db = getServiceSupabase();

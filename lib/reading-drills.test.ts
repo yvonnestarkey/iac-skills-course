@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  LIVE_CLOSE_GRACE_MIN,
+  isLiveClosed,
+  liveCloseLabel,
   EXERCISES,
   READING_CHECK,
   buildAttempt,
@@ -225,4 +228,14 @@ test("the marking splits the answer into points, each with a verdict and what it
   assert.ok(buildMarkingPrompt(ex, "x").includes("POINTS:"));
   assert.ok(MARKING_SCHEMA.required.includes("points"));
   assert.match(readFileSync(resolve("components/reading/DrillFlow.tsx"), "utf8"), /Your answer, marked point by point/);
+});
+
+test("a live link with a closing time closes, with a grace period for marking and saving", () => {
+  const at = Date.parse("2026-12-04T18:00:00Z");
+  assert.equal(liveCloseLabel("mopane-zim"), "20:00 SAST, 4 December");
+  assert.equal(isLiveClosed("mopane-zim", at - 60000), false);
+  assert.equal(isLiveClosed("mopane-zim", at), true);
+  assert.equal(isLiveClosed("mopane-zim", at + 10 * 60000, LIVE_CLOSE_GRACE_MIN), false, "marking still works just after closing");
+  assert.equal(isLiveClosed("mopane-zim", at + 31 * 60000, LIVE_CLOSE_GRACE_MIN), true);
+  assert.equal(isLiveClosed("mopane", at + 999999999), false, "links without a closing time stay open");
 });

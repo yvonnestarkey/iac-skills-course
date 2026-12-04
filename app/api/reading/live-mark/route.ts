@@ -8,6 +8,8 @@ import {
   READING_MARK_MODEL_DEFAULT,
   buildMarkingPrompt,
   getLiveExercise,
+  isLiveClosed,
+  LIVE_CLOSE_GRACE_MIN,
   markingCostUsd,
   normaliseMarking,
 } from "@/lib/reading-drills";
@@ -33,6 +35,7 @@ export async function POST(req: Request) {
   if (answer.split(/\s+/).length < 15) return NextResponse.json({ error: "The answer is too short to mark." }, { status: 400 });
 
   const selfMark = (reason: string) => NextResponse.json({ selfMark: true, reason });
+  if (isLiveClosed(ex.id, Date.now(), LIVE_CLOSE_GRACE_MIN)) return selfMark("This exercise has closed, so automatic marking has stopped.");
   if (process.env.READING_LIVE_MARKING_ENABLED === "false" || process.env.READING_MARKING_ENABLED === "false") {
     return selfMark("Automatic marking is switched off for this session.");
   }

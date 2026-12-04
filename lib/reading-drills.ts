@@ -124,6 +124,27 @@ export const DAILY_MARKED_LIMIT = config.dailyMarkedLimit;
 
 /** Exercises that also run as an open live-session link (/live/<id>), with no sign-in and nothing saved to a record. */
 export const LIVE = config.live;
+/** Optional closing time for a live link (config live.closes, ISO UTC). */
+export function liveClosesAt(id: string): string | null {
+  const closes = (LIVE as { closes?: Record<string, string> }).closes || {};
+  return closes[id] || null;
+}
+/** Minutes after closing during which marking and saving still work, so a student mid-attempt can finish. */
+export const LIVE_CLOSE_GRACE_MIN = 30;
+/** Closed for new starts (grace = 0) or for marking and saving (grace = LIVE_CLOSE_GRACE_MIN). */
+export function isLiveClosed(id: string, now = Date.now(), graceMin = 0): boolean {
+  const at = liveClosesAt(id);
+  return Boolean(at) && now >= Date.parse(at as string) + graceMin * 60000;
+}
+/** "20:00 SAST, 4 December", for the closing notice. */
+export function liveCloseLabel(id: string): string {
+  const at = liveClosesAt(id);
+  if (!at) return "";
+  const d = new Date(Date.parse(at) + 2 * 3600000);
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} SAST, ${d.getUTCDate()} ${months[d.getUTCMonth()]}`;
+}
+
 export function getLiveExercise(id: string): DrillExercise | null {
   return LIVE.exercises.includes(id) ? getExercise(id) : null;
 }

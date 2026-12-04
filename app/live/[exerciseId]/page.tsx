@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import DrillFlow from "@/components/reading/DrillFlow";
-import { getLiveExercise } from "@/lib/reading-drills";
+import { getLiveExercise, isLiveClosed, liveCloseLabel } from "@/lib/reading-drills";
 import { StudentSessionProvider } from "@/lib/student-session";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +24,21 @@ export default async function LiveExercisePage({ params }: { params: Promise<{ e
   const { exerciseId } = await params;
   const exercise = getLiveExercise(exerciseId);
   if (!exercise) notFound();
+  if (isLiveClosed(exercise.id)) {
+    return (
+      <main className="rd-live">
+        <article className="lesson-body wide rd-page">
+          <p className="muted small">Live session · {exercise.title}</p>
+          <h1>This exercise has closed</h1>
+          <p>{exercise.title} closed at {liveCloseLabel(exercise.id)}. Thank you to everyone who took part: we&apos;ll go through it together in the session.</p>
+        </article>
+      </main>
+    );
+  }
   return (
     <StudentSessionProvider>
       <main className="rd-live">
-        <DrillFlow key={exercise.id} exercise={exercise} live />
+        <DrillFlow key={exercise.id} exercise={exercise} live liveClosesLabel={liveCloseLabel(exercise.id)} />
       </main>
     </StudentSessionProvider>
   );
