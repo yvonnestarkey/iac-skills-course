@@ -53,10 +53,12 @@ const STEP_OF: Record<Stage, number> = { intro: 0, read: 0, recall: 1, rtfq: 2, 
  * One practice exercise. `embedded` = shown inside a course lesson, which completes when the feedback appears.
  * `live` = the open live-session link (/live/<id>): no sign-in, no once-only rule, nothing saved, its own marking route.
  */
-export default function DrillFlow({ exercise: ex, embedded = false, live: liveSession = false, onComplete }: {
+export default function DrillFlow({ exercise: ex, embedded = false, live: liveSession = false, liveClosesLabel = "", onComplete }: {
   exercise: DrillExercise;
   embedded?: boolean;
   live?: boolean;
+  /** Set when the live link has a closing time, e.g. "20:00 SAST, 4 December". */
+  liveClosesLabel?: string;
   onComplete?: () => void;
 }) {
   const { user } = useStudentSession();
@@ -259,6 +261,7 @@ export default function DrillFlow({ exercise: ex, embedded = false, live: liveSe
               <span className="muted small">
                 Use the email you use for the course, if you have one. Your attempt is saved under it so your coach can see it and add it to your record.
               </span>
+              {liveClosesLabel ? <span className="small"><b>This exercise closes at {liveClosesLabel}.</b></span> : null}
             </div>
           ) : (
             <p className="muted small">{READING_ONCE_COPY}</p>
