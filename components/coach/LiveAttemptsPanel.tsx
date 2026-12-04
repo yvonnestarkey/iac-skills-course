@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { formatSastDateTime } from "@/lib/dates";
 import StudentProfileLink from "@/components/coach/StudentProfileLink";
+import { CheckReview, DrillReview } from "@/components/coach/CoachReadingReview";
 import { LIVE, READING_CHECK, gradeBand, getExercise, type AnswerPoint, type DrillAttempt, type ReadingCheckResult } from "@/lib/reading-drills";
 
 type LiveAttemptRow = {
@@ -123,34 +124,15 @@ export default function LiveAttemptsPanel() {
                       )}
                     </td>
                     <td>{check ? "Not marked" : r.marked_by === "model" ? "AI" : "Self"}</td>
-                    <td>{check ? null : <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Answer"}</button>}</td>
+                    <td><button type="button" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Review"}</button></td>
                   </tr>
-                  {open === r.id && !check ? (
+                  {open === r.id ? (
                     <tr>
-                      <td colSpan={7}>
-                        <p className="small">
-                          Reading {a.wpm} words a minute · recall {a.recall}/{a.recall_n} · {a.notes?.filter((n) => !n.crossed).length ?? 0} notes ·
-                          RTFQ delivered: Shape {a.rtfq_delivered?.shape}, Directions {a.rtfq_delivered?.dir}, Lens {a.rtfq_delivered?.lens} ·
-                          Direct rows {a.buried_treasure?.dEarn}/{a.buried_treasure?.dRows}, Indirect rows {a.buried_treasure?.iEarn}/{a.buried_treasure?.iRows}
-                        </p>
-                        <p className="small"><b>Rows earned:</b> {(a.rows_earned || []).join(", ") || "none"}</p>
-                        {a.fix ? <p className="small"><b>Fix this first:</b> {a.fix}</p> : null}
-                        {a.points?.length ? (
-                          <table className="data-table">
-                            <thead><tr><th>#</th><th>Point</th><th>Mark?</th><th>What it is missing</th></tr></thead>
-                            <tbody>
-                              {a.points.map((p, i) => (
-                                <tr key={i}>
-                                  <td>{i + 1}</td>
-                                  <td>{p.text}</td>
-                                  <td>{p.earned ? `1 mark (${p.row})` : "No mark"}</td>
-                                  <td>{p.missing}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                      <td colSpan={7} className="live-review-cell">
+                        {check ? (
+                          <CheckReview alwaysOpen check={a as unknown as ReadingCheckResult} />
                         ) : (
-                          <div className="small" style={{ whiteSpace: "pre-wrap", borderLeft: "3px solid var(--line)", paddingLeft: 10 }}>{a.answer}</div>
+                          <DrillReview alwaysOpen attempt={a} exercise={getExercise(r.exercise_id)} />
                         )}
                       </td>
                     </tr>

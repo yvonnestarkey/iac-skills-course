@@ -21,6 +21,9 @@ export type CoachNoteReview = SavedNote & {
   accuracyLabel: string;
 };
 
+/** Did a clue the student planned (noted in the margin) make it into the answer? */
+export type FollowThrough = "planned-used" | "planned-not-used" | "unplanned-used" | "missed";
+
 export type CoachRowReview = {
   id: string;
   point: string;
@@ -28,7 +31,17 @@ export type CoachRowReview = {
   noted: boolean;
   earned: boolean;
   clueTexts: string[];
+  /** The student's own margin notes on this row's clue sentences (not crossed out). */
+  rowNotes: SavedNote[];
+  follow: FollowThrough;
 };
+
+export function followLabel(follow: FollowThrough): string {
+  if (follow === "planned-used") return "Planned and used";
+  if (follow === "planned-not-used") return "Planned, not used";
+  if (follow === "unplanned-used") return "Not planned, but used";
+  return "Not planned, missed";
+}
 
 export type CoachAttemptReview = {
   notes: CoachNoteReview[];
@@ -38,6 +51,9 @@ export type CoachAttemptReview = {
   missedRows: CoachRowReview[];
   notedNotUsed: CoachRowReview[];
   missedClues: { id: string; text: string; kind: "direct" | "indirect" }[];
+  /** Notes made on sentences the required excludes or doesn't need. */
+  trapNotes: CoachNoteReview[];
+  follow: Record<FollowThrough, number>;
   answer: string;
 };
 
@@ -86,14 +102,22 @@ export function reviewAttempt(ex: DrillExercise | null, attempt: DrillAttempt): 
   });
   const live = new Set(notes.filter((note) => !note.crossed).map((note) => note.sentence));
   const marking = ex ? markingFromAttempt(ex, attempt) : null;
-  const rows: CoachRowReview[] = (ex?.rows || []).map((row) => ({
-    id: row.id,
-    point: row.point,
-    proximity: row.proximity,
-    noted: row.clues.some((clue) => live.has(clue)),
-    earned: Boolean(marking?.rows[row.id]?.earned),
-    clueTexts: row.clues.map((clue) => byId.get(clue)?.text || clue).filter(Boolean),
-  }));
+  const rows: CoachRowReview[] = (ex?.rows || []).map((row) => {
+    const noted = row.clues.some((clue) => live.has(clue));
+    const earned = Boolean(marking?.rows[row.id]?.earned);
+    return {
+      id: row.id,
+      point: row.point,
+      proximity: row.proximity,
+      noted,
+      earned,
+      clueTexts: row.clues.map((clue) => byId.get(clue)?.text || clue).filter(Boolean),
+      rowNotes: notes.filter((note) => !note.crossed && row.clues.includes(note.sentence)),
+      follow: noted ? (earned ? "planned-used" : "planned-not-used") : earned ? "unplanned-used" : "missed",
+    };
+  });
+  const follow: Record<FollowThrough, number> = { "planned-used": 0, "planned-not-used": 0, "unplanned-used": 0, missed: 0 };
+  for (const row of rows) if (row.proximity !== "thinking") follow[row.follow] += 1;
   const unused = ex && marking ? notedNotUsed(ex, marking, live) : [];
   const unusedIds = new Set(unused.map((row) => row.id));
   return {
@@ -110,6 +134,8 @@ export function reviewAttempt(ex: DrillExercise | null, attempt: DrillAttempt): 
         text: sentence.text,
         kind: sentence.kind as "direct" | "indirect",
       })),
+    trapNotes: notes.filter((note) => !note.crossed && note.accuracy === "trap"),
+    follow,
     answer: String(attempt.answer || "").trim(),
   };
 }
